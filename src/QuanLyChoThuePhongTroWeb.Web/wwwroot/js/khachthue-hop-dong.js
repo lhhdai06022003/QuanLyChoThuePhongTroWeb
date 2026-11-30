@@ -24,7 +24,10 @@
                     },
                     { 
                         "data": "trangThaiHopDong",
-                        "render": function (data) {
+                        "render": function (data, type, row) {
+                            if (data === 1 && row && row.chuaHieuLuc) {
+                                return '<span class="badge bg-info-lt">Chưa hiệu lực</span><div class="small text-secondary mt-1">Từ ' + escapeHtml(row.thoiDiemBatDau) + '</div>';
+                            }
                             if (data === 1) {
                                 return '<span class="badge bg-success-lt">Đang hoạt động</span>';
                             } else if (data === 2) {

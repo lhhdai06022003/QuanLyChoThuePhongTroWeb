@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using QuanLyChoThuePhongTroWeb.Models;
 using System.Threading.Tasks;
 using QuanLyChoThuePhongTroWeb.Filters;
+using QuanLyChoThuePhongTroWeb.Web.Helpers;
 
 namespace QuanLyChoThuePhongTroWeb.Areas.KhachThue.Controllers
 {
@@ -39,16 +40,20 @@ namespace QuanLyChoThuePhongTroWeb.Areas.KhachThue.Controllers
             int nguoiThueId = int.Parse(nguoiThueIdClaim.Value);
 
             var hopDongs = await _hopDongService.GetHopDongsByNguoiThueIdAsync(nguoiThueId);
+            var nowUtc = DateTime.UtcNow;
 
+            // Ngày lưu UTC: đổi sang giờ Việt Nam trước khi hiện, nếu không hợp đồng bắt đầu 00:00 ngày 1 hiện lùi một ngày.
             var result = hopDongs.Select(h => new {
                 h.HopDongId,
                 h.MaHopDong,
                 SoPhong = h.SoPhong,
                 TenChiNhanh = h.TenChiNhanh,
-                ThoiDiemBatDau = h.ThoiDiemBatDau.ToString("dd/MM/yyyy"),
-                ThoiDiemKetThuc = h.ThoiDiemKetThuc?.ToString("dd/MM/yyyy") ?? "Vô thời hạn",
+                ThoiDiemBatDau = VietnamTime.Format(h.ThoiDiemBatDau, "dd/MM/yyyy"),
+                ThoiDiemKetThuc = h.ThoiDiemKetThuc.HasValue ? VietnamTime.Format(h.ThoiDiemKetThuc.Value, "dd/MM/yyyy") : "Vô thời hạn",
                 h.TienThuePhong,
-                TrangThaiHopDong = (int)h.TrangThaiHopDong
+                TrangThaiHopDong = (int)h.TrangThaiHopDong,
+                // Hợp đồng gia hạn sớm: đang hoạt động nhưng chưa tới ngày bắt đầu.
+                ChuaHieuLuc = h.TrangThaiHopDong == AppTrangThaiHopDong.DangHoatDong && h.ThoiDiemBatDau > nowUtc
             });
 
             return Json(result);

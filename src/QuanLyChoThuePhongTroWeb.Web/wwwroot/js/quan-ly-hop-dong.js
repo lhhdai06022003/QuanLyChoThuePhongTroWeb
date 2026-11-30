@@ -15,6 +15,12 @@
             }
         }
 
+        // Ngày hôm nay theo giờ Việt Nam dạng yyyy-MM-dd (en-CA cho đúng thứ tự năm-tháng-ngày), để so chuỗi ngày.
+        const dinhDangNgayVn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' });
+        function homNayVn() {
+            return dinhDangNgayVn.format(new Date());
+        }
+
         window.currentHopDongId = 0;
         window.currentStep = 1;
 
@@ -295,6 +301,12 @@
                         "orderable": false,
                         "className": "text-center align-middle",
                         "render": function (data, type, row) {
+                            // Hợp đồng gia hạn sớm: đang hoạt động nhưng ngày bắt đầu (giờ VN, chuỗi yyyy-MM-dd...) sau hôm nay.
+                            const batDau = row && row.thoiDiemBatDau ? String(row.thoiDiemBatDau).slice(0, 10) : '';
+                            if (data === 1 && batDau && batDau > homNayVn()) {
+                                const ngay = batDau.split('-').reverse().join('/');
+                                return `<span class="badge bg-info-lt px-2 py-1">Chưa hiệu lực</span><div class="small text-secondary mt-1">Từ ${escapeHtml(ngay)}</div>`;
+                            }
                             if (data === 1) {
                                 let html = '<span class="badge bg-success-lt px-2 py-1">Đang hoạt động</span>';
                                 if (row && row.soNgayQuaHan > 0) {
