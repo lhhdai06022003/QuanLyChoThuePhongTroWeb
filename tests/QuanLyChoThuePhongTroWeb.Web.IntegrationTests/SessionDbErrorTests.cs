@@ -60,7 +60,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             public static int CallCount;
             public static bool ShouldThrow;
 
-            public Task<bool> IsSessionValidAsync(int nguoiDungId, AppRole role, CancellationToken cancellationToken = default)
+            public Task<bool> IsSessionValidAsync(int nguoiDungId, AppRole role, string? dauPhien, CancellationToken cancellationToken = default)
             {
                 Interlocked.Increment(ref CallCount);
                 if (ShouldThrow)
@@ -72,6 +72,9 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
                 // test này — mô phỏng đúng việc IUserSessionService hoạt động lại bình thường.
                 return Task.FromResult(true);
             }
+
+            public Task<string?> GetCurrentStampAsync(int nguoiDungId, CancellationToken cancellationToken = default) =>
+                Task.FromResult<string?>(null);
         }
 
         [Fact]

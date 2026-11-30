@@ -218,6 +218,34 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         }
 
         [Fact]
+        public async Task Post_Valid_SignsOutOtherSessions_KeepsCurrentSession()
+        {
+            var username = NewName("dmk_phien");
+            const string newPassword = "Mat khau moi 2026";
+            await CreateAsync(username, AppRole.NhanVien);
+
+            try
+            {
+                var (otherDevice, _) = await LoginAsync(username, Password);
+                var (thisDevice, token) = await LoginAsync(username, Password);
+                Assert.Equal(HttpStatusCode.OK, (await otherDevice.GetAsync("/QuanLyNhaTro/Dashboard")).StatusCode);
+
+                var res = await PostAsync(thisDevice, token, Password, newPassword, newPassword);
+                Assert.True((await BranchScopeKit.JsonAsync(res)).GetProperty("success").GetBoolean());
+
+                Assert.Equal(HttpStatusCode.OK, (await thisDevice.GetAsync("/QuanLyNhaTro/Dashboard")).StatusCode);
+
+                var stale = await otherDevice.GetAsync("/QuanLyNhaTro/Dashboard");
+                Assert.Equal(HttpStatusCode.Redirect, stale.StatusCode);
+                Assert.Contains("DangNhap", stale.Headers.Location?.ToString());
+            }
+            finally
+            {
+                await CleanupAsync(username);
+            }
+        }
+
+        [Fact]
         public async Task Header_HasChangePasswordLink_ForAdmin()
         {
             var username = NewName("dmk_ad");

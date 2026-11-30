@@ -97,7 +97,8 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             {
                 new Claim(ClaimTypes.NameIdentifier, user.NguoiDungId.ToString()),
                 new Claim(ClaimTypes.Name, user.TenDangNhap),
-                new Claim(ClaimTypes.Role, user.Role.ToString())
+                new Claim(ClaimTypes.Role, user.Role.ToString()),
+                new Claim(ForcedPasswordChange.SessionStampClaimType, user.DauPhien)
             };
 
             if (user.Role == QuanLyChoThuePhongTroWeb.Application.Common.Enums.AppRole.KhachThue && user.NguoiThueId.HasValue)

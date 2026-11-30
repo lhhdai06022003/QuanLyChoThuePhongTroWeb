@@ -129,7 +129,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
                 HoVaTen = user.NguoiThue?.HoVaTen ?? user.KhachVangLai?.HoTen,
                 Email = user.NguoiThue?.Email ?? user.KhachVangLai?.Email,
                 IsActive = user.IsActive,
-                BatBuocDoiMatKhau = batBuocDoiMatKhau
+                BatBuocDoiMatKhau = batBuocDoiMatKhau,
+                DauPhien = SessionStamp.From(user.MatKhauHash)
             });
         }
 

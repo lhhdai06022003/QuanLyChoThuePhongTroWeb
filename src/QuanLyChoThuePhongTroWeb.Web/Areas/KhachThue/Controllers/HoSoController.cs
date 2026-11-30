@@ -16,11 +16,13 @@ namespace QuanLyChoThuePhongTroWeb.Areas.KhachThue.Controllers
     {
         private readonly INguoiThueService _nguoiThueService;
         private readonly INguoiDungService _nguoiDungService;
+        private readonly IUserSessionService _userSessionService;
 
-        public HoSoController(INguoiThueService nguoiThueService, INguoiDungService nguoiDungService)
+        public HoSoController(INguoiThueService nguoiThueService, INguoiDungService nguoiDungService, IUserSessionService userSessionService)
         {
             _nguoiThueService = nguoiThueService;
             _nguoiDungService = nguoiDungService;
+            _userSessionService = userSessionService;
         }
 
         [BoQuaYeuCauDoiMatKhau]
@@ -65,10 +67,17 @@ namespace QuanLyChoThuePhongTroWeb.Areas.KhachThue.Controllers
                 return Json(new { success = false, message = result.Message });
             }
 
-            // Đổi xong mật khẩu ban đầu: phát hành lại cookie không còn claim ép đổi rồi cho vào trang chủ khách thuê.
-            if (ForcedPasswordChange.IsRequired(User))
+            // Giữ phiên đang dùng bằng dấu phiên mới (bỏ claim ép đổi); phiên ở máy khác mang dấu cũ sẽ bị đăng xuất.
+            var vuaDoiMatKhauBanDau = ForcedPasswordChange.IsRequired(User);
+            var dauPhienMoi = await _userSessionService.GetCurrentStampAsync(userId, HttpContext.RequestAborted);
+            if (dauPhienMoi != null)
             {
-                await ForcedPasswordChange.ReissueWithoutClaimAsync(HttpContext);
+                await ForcedPasswordChange.ReissueAfterPasswordChangeAsync(HttpContext, dauPhienMoi);
+            }
+
+            // Đổi xong mật khẩu ban đầu thì cho vào trang chủ khách thuê.
+            if (vuaDoiMatKhauBanDau)
+            {
                 return Json(new { success = true, message = result.Message, redirectUrl = "/KhachThue/Dashboard" });
             }
 

@@ -13,10 +13,12 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         private const string DashboardUrl = "/QuanLyNhaTro/Dashboard";
 
         private readonly INguoiDungService _nguoiDungService;
+        private readonly IUserSessionService _userSessionService;
 
-        public DoiMatKhauController(INguoiDungService nguoiDungService)
+        public DoiMatKhauController(INguoiDungService nguoiDungService, IUserSessionService userSessionService)
         {
             _nguoiDungService = nguoiDungService;
+            _userSessionService = userSessionService;
         }
 
         [BoQuaYeuCauDoiMatKhau]
@@ -52,9 +54,11 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
                 return this.ToErrorResult(result);
             }
 
-            if (ForcedPasswordChange.IsRequired(User))
+            // Giữ phiên đang dùng bằng dấu phiên mới; phiên ở máy khác mang dấu cũ sẽ bị đăng xuất.
+            var dauPhienMoi = await _userSessionService.GetCurrentStampAsync(CurrentActorId, HttpContext.RequestAborted);
+            if (dauPhienMoi != null)
             {
-                await ForcedPasswordChange.ReissueWithoutClaimAsync(HttpContext);
+                await ForcedPasswordChange.ReissueAfterPasswordChangeAsync(HttpContext, dauPhienMoi);
             }
 
             return Json(new { success = true, message = result.Message, redirectUrl = DashboardUrl });

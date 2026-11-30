@@ -15,6 +15,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.DTOs
 
         // Mật khẩu vừa đăng nhập là mật khẩu mặc định hoặc do người khác cấp: phải đổi trước khi dùng tiếp.
         public bool BatBuocDoiMatKhau { get; set; }
+
+        // Dấu phiên theo mật khẩu hiện tại (SessionStamp), ghi vào cookie để đổi mật khẩu thì phiên cũ hết hiệu lực.
+        public string DauPhien { get; set; } = string.Empty;
     }
 
     public class NguoiDungRes

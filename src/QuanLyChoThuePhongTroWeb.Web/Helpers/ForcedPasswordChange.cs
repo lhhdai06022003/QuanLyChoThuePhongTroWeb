@@ -12,6 +12,9 @@ namespace QuanLyChoThuePhongTroWeb.Web.Helpers
     {
         public const string ClaimType = "BatBuocDoiMatKhau";
 
+        // Dấu phiên theo mật khẩu hiện tại (Application SessionStamp); Program.cs kiểm mỗi request.
+        public const string SessionStampClaimType = "DauPhien";
+
         public const string ManagerChangeUrl = "/QuanLyNhaTro/DoiMatKhau";
         public const string TenantChangeUrl = "/KhachThue/HoSo?doiMatKhau=1";
 
@@ -22,8 +25,9 @@ namespace QuanLyChoThuePhongTroWeb.Web.Helpers
         public static string ChangeUrl(ClaimsPrincipal user) =>
             user.IsInRole("KhachThue") ? TenantChangeUrl : ManagerChangeUrl;
 
-        // Phát hành lại cookie không còn claim ép đổi, giữ nguyên IsPersistent và hạn của phiên ghi nhớ.
-        public static async Task ReissueWithoutClaimAsync(HttpContext httpContext)
+        // Sau khi đổi mật khẩu: phát hành lại cookie của chính phiên này với dấu phiên mới, bỏ claim ép đổi,
+        // giữ nguyên IsPersistent và hạn của phiên ghi nhớ. Các phiên khác vẫn mang dấu cũ nên bị đăng xuất.
+        public static async Task ReissueAfterPasswordChangeAsync(HttpContext httpContext, string dauPhienMoi)
         {
             var auth = await httpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             if (!auth.Succeeded || auth.Principal?.Identity is not ClaimsIdentity oldIdentity)
@@ -31,8 +35,12 @@ namespace QuanLyChoThuePhongTroWeb.Web.Helpers
                 return;
             }
 
+            var claims = oldIdentity.Claims
+                .Where(c => c.Type != ClaimType && c.Type != SessionStampClaimType)
+                .Append(new Claim(SessionStampClaimType, dauPhienMoi));
+
             var identity = new ClaimsIdentity(
-                oldIdentity.Claims.Where(c => c.Type != ClaimType),
+                claims,
                 oldIdentity.AuthenticationType ?? CookieAuthenticationDefaults.AuthenticationScheme,
                 oldIdentity.NameClaimType,
                 oldIdentity.RoleClaimType);

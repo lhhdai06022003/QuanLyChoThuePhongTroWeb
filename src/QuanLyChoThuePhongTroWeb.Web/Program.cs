@@ -64,7 +64,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                     var sessionService = context.HttpContext.RequestServices.GetRequiredService<IUserSessionService>();
                     try
                     {
-                        isValid = await sessionService.IsSessionValidAsync(nguoiDungId, Enum.Parse<AppRole>(roleValue), context.HttpContext.RequestAborted);
+                        var dauPhien = context.Principal?.FindFirst(ForcedPasswordChange.SessionStampClaimType)?.Value;
+                        isValid = await sessionService.IsSessionValidAsync(nguoiDungId, Enum.Parse<AppRole>(roleValue), dauPhien, context.HttpContext.RequestAborted);
                     }
                     catch (Exception ex)
                     {

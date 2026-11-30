@@ -26,7 +26,8 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                     NguoiDungId = u.NguoiDungId,
                     Role = u.Role,
                     IsActive = u.IsActive,
-                    IsDeleted = u.IsDeleted
+                    IsDeleted = u.IsDeleted,
+                    MatKhauHash = u.MatKhauHash
                 })
                 .FirstOrDefaultAsync(ct);
         }
