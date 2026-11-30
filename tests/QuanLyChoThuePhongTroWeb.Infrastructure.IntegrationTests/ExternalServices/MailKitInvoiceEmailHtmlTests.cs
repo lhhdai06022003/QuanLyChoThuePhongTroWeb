@@ -89,7 +89,8 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
             Assert.Contains("amount=1500000", html);
             Assert.Contains("https://img.vietqr.io/image/MB-0123456789-compact2.png?", html);
             Assert.Contains(">TTPTHD7</code>", html);
-            Assert.Contains($"{string.Format("{0:#,##0}", 1_500_000m)} đ", html);
+            // Tiền theo vi-VN, không phụ thuộc culture của máy chủ.
+            Assert.Contains("1.500.000 đ", html);
         }
 
         [Fact]
