@@ -115,6 +115,9 @@ Tài khoản Student thuộc tenant của trường thường không cho tạo A
 4. Chuông thông báo cập nhật tức thì (SignalR).
 5. Restart Web App rồi tải lại trang: vẫn đăng nhập (khóa Data Protection bền).
 6. Thanh toán trực tuyến: chạy thật theo **Bước 6** (VietQR + SePay). Chỉ khi thử VNPay sandbox mới cần khai IPN URL `https://<ten-app>.azurewebsites.net/api/webhooks/payment/vnpay-ipn`; Return URL app tự ghép từ địa chỉ request (cần `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` để ra `https://`).
+7. Health check (từ bản có `/healthz`): mở `https://<ten-app>.azurewebsites.net/healthz` thấy chữ `Healthy`. Bật trên portal: Web App → **Monitoring → Health check → Enable**, Path `/healthz`, Load balancing threshold để mặc định → Save. Azure gọi path này mỗi phút; trả 503 (mất kết nối PostgreSQL) nhiều lần liên tiếp thì Azure khởi động lại instance. Gói một instance thì không chuyển tải được, chỉ có tác dụng khởi động lại và cảnh báo.
+8. Sau lần deploy có tính năng "đăng xuất phiên cũ khi đổi mật khẩu", mọi người dùng phải đăng nhập lại một lần (cookie cũ chưa có dấu phiên). Báo trước cho nhân viên và khách thuê.
+9. Sao lưu: PostgreSQL Flexible Server → **Settings → Backup and restore**: kiểm Backup retention (mặc định 7 ngày, có thể nâng tới 35). Thử **Restore** sang một server mới tên khác ít nhất một lần để biết cách khôi phục; xóa server thử sau khi kiểm.
 
 ## Bước 6. Chạy thật: nhận tiền qua VietQR + SePay (không VNPay)
 

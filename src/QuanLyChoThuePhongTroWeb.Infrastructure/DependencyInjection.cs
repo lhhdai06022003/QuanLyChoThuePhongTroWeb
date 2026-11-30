@@ -17,6 +17,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure
 
             services.AddScoped<IUnitOfWork, Persistence.EfUnitOfWork>();
             services.AddScoped<Persistence.IDatabaseInitializer, Persistence.DatabaseInitializer>();
+            services.AddScoped<IDatabaseHealthProbe, Persistence.DatabaseHealthProbe>();
 
             // Feature Stores
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.ChiNhanhs.Persistence.IChiNhanhStore, Persistence.Features.ChiNhanhStore>();

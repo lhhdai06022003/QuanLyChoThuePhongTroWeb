@@ -30,6 +30,7 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddGuestAssistantRateLimiting();
+builder.Services.AddAppHealthChecks();
 builder.Services.AddScoped<IThongBaoNotifier, SignalRThongBaoNotifier>();
 
 // Cấu hình Antiforgery để nhận Token qua Header của AJAX
@@ -136,6 +137,8 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.MapHub<QuanLyChoThuePhongTroWeb.Hubs.ThongBaoHub>("/thongBaoHub");
+// Azure App Service Health check (Helpers/AppHealthChecks.cs).
+app.MapAppHealthChecks();
 
 app.Run();
 
