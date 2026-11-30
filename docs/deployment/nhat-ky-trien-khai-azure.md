@@ -11,13 +11,31 @@ Không ghi vào file này: mật khẩu, khóa API, secret, chuỗi kết nối 
 | 0 | Chuẩn bị code, workflow GitHub Actions, CI chạy xanh | Xong | 16/11/2026 |
 | 1 | Kiểm tài khoản Azure: credit, Free services, vùng được phép, Budget | Xong | 16/11/2026 |
 | 2 | Tạo Resource group và PostgreSQL | Xong | 19/11/2026 |
-| 3 | Tạo App Service plan và Web App | Đang làm | |
-| 4 | Cấu hình Web App và biến môi trường | Chưa làm | |
-| 5 | Nối GitHub với Azure, deploy lần đầu, mở package GHCR | Chưa làm | |
-| 6 | Mở web, tạo admin, kiểm sau deploy | Chưa làm | |
-| 7 | Gmail và Telegram | Chưa làm | |
-| 8 | SePay Test mode, rồi chạy thật | Chưa làm | |
-| 9 | (Tùy chọn) Tên miền riêng từ GitHub Student Pack | Chưa làm | |
+| 3 | Tạo App Service plan và Web App | Xong | 22/11/2026 |
+| 4 | Cấu hình Web App và biến môi trường | Xong | 22/11/2026 |
+| 5 | Nối GitHub với Azure, deploy lần đầu, mở package GHCR | Xong | 22/11/2026 |
+| 6 | Mở web, tạo admin, kiểm sau deploy | Xong | 24/11/2026 |
+| 7 | Gmail, Telegram, trợ lý AI | Xong | 26/11/2026 |
+| 8 | SePay Test mode, rồi chạy thật | 8.1 Xong; 8.2 tạm hoãn | 30/11/2026 |
+| 9 | (Tùy chọn) Tên miền riêng từ GitHub Student Pack | Tạm hoãn | |
+
+## Việc còn lại khi có chủ trọ dùng thật
+
+Phần triển khai đã xong tới hết 8.1 (30/11/2026). Web chạy trên Azure, nhưng SePay vẫn ở **Test mode**, nên QR trên hóa đơn trỏ tới tài khoản giả `0000000001`. Chưa gửi hóa đơn cho người thuê thật tới khi làm xong danh sách dưới. Cách làm từng bước có trong bản Word, mục 8.2.
+
+1. **SePay:** tắt Test mode, liên kết tài khoản ngân hàng thật của chủ trọ. Tạo webhook mới tới `/api/webhooks/payment/sepay` với cấu hình như 8.1 (Tiền vào, JSON, bật gửi lại, "Dùng để xác thực thanh toán", HMAC-SHA256), rồi chép secret mới. Xóa hoặc tắt webhook Test mode và webhook ngrok cũ.
+2. **Azure → Environment variables**, đổi tất cả trong **một lần Apply**:
+   - Xóa `SePay__ApiBaseUrl` (đang trỏ sandbox).
+   - Đổi `SePay__WebhookSecret` sang secret mới.
+   - Đổi `VietQRSettings__BankId`, `VietQRSettings__AccountNumber`, `VietQRSettings__AccountName` theo tài khoản thật.
+   - Nếu dùng nút Đồng bộ thì thêm `SePay__ApiToken` thật.
+3. **Thử bằng tiền thật:**
+   - Chuyển 10.000đ, nội dung đúng `TTPTHD{mã hóa đơn}`: hóa đơn phải sang Đã thanh toán, có email biên lai và tin Telegram.
+   - Chuyển 10.000đ, nội dung sai: Telegram phải báo "cần xử lý tay".
+4. **Telegram (tùy chọn):** đổi `Telegram__DefaultChatId` từ chat riêng sang nhóm của chủ trọ (thêm bot vào nhóm; Chat ID của nhóm là số âm).
+5. **Email:** kiểm `ContractAlertSettings__AdminEmail` là email của chủ trọ.
+6. **Dữ liệu TEST:** xóa theo thứ tự hóa đơn → hợp đồng → người thuê → phòng → chi nhánh (CNTEST). Sau đó tạo dữ liệu thật.
+7. **Bước 9 (tùy chọn):** tên miền riêng. Đổi tên miền thì phải sửa `OnlinePayment__PublicBaseUrl` và URL webhook SePay.
 
 ## Giá trị cần nhớ (không bí mật)
 
@@ -29,8 +47,8 @@ Không ghi vào file này: mật khẩu, khóa API, secret, chuỗi kết nối 
 | PostgreSQL server | đã tạo 19/11/2026, Japan East, Burstable B1ms, 32 GiB, PostgreSQL 16 (tên và Endpoint `<ten>.postgres.database.azure.com` ghi trong bản Word và trình quản lý mật khẩu) |
 | Database | `trosync` (đã tạo 19/11/2026) |
 | Tài khoản admin PostgreSQL | đã đặt (tên và mật khẩu chỉ lưu ở trình quản lý mật khẩu) |
-| App Service plan | chưa tạo (Linux, B1) |
-| Web App | chưa tạo (địa chỉ `https://<ten-app>.azurewebsites.net`) |
+| App Service plan | `plan-trosync` (đã tạo 22/11/2026, Linux, Basic B1, Japan East) |
+| Web App | `trosync` (đã tạo 22/11/2026, Container, Linux, Japan East); địa chỉ dạng `https://trosync-<chuỗi>.japaneast-01.azurewebsites.net`, bản đầy đủ ở bản Word |
 | Image | `ghcr.io/lhhdai06022003/quanlychothuephongtroweb` |
 | Budget | `trosync-budget`, 35 USD/tháng, cảnh báo 50/80/100% |
 
@@ -43,6 +61,7 @@ Không ghi vào file này: mật khẩu, khóa API, secret, chuỗi kết nối 
 - Bỏ đoạn SMTP chấp nhận mọi chứng chỉ; khóa đăng nhập (Data Protection) lưu ra thư mục bền khi có `DataProtection__KeysPath`.
 - Thêm workflow `.github/workflows/ci-cd.yml`: mỗi lần push `master` chạy build và test 4 tầng trên máy Windows của GitHub (có PostgreSQL), sau đó build image Docker và deploy lên Azure. Phần deploy tự bỏ qua khi chưa có biến `AZURE_WEBAPP_NAME`.
 - Commit `80aa2ad` (chuẩn bị triển khai), `a6a4567` (sửa một test).
+- 20/11/2026, commit `d6ba867`: job nhắc hóa đơn và cảnh báo hợp đồng chạy mỗi ngày đúng 8:00 giờ VN (không chạy lúc khởi động), bỏ hai file trạng thái JSON và biến `BackgroundJobs__StatePath`. Bước 4 không cần biến này; vẫn cần `WEBSITES_ENABLE_APP_SERVICE_STORAGE=true` và `DataProtection__KeysPath` cho khóa đăng nhập. Always On phải bật, chỉ chạy một instance. Kiểm trên máy (DB test, Production, bật job): log báo hai job hẹn `01:00 UTC`, không gửi gì lúc khởi động, không tạo file JSON.
 
 Chi phí GitHub Actions: miễn phí vì repo công khai và dùng runner tiêu chuẩn.
 
@@ -61,10 +80,12 @@ Làm trên portal.azure.com, đăng nhập bằng tài khoản Azure for Student
 - Credit: **100 USD**.
 - Hết hạn sau **332 ngày** tính từ 16/11/2026, tức khoảng **14/10/2027**.
 - Tài khoản Student không gắn thẻ: hết credit thì dịch vụ bị dừng, không trừ tiền.
+- Kiểm lại 20/11/2026 (sau khi PostgreSQL chạy từ 19/11): vẫn 100/100 USD, còn 328 ngày (hết hạn 14/10/2027), chi phí tháng 11 là 0 USD.
+- Khung Free Services trên trang này ghi Azure App Service "up to 10 apps": đó là gói F1 miễn phí, không phải B1 dự án dùng.
 
 ### 1.2 Free services — xong
 
-**Education → Free services**: có **Azure Database for PostgreSQL**, 750 giờ/tháng, Burstable **B1MS**, 32 GB lưu trữ, 32 GB backup.
+**Education → Free services**: có **Azure Database for PostgreSQL**, 750 giờ/tháng, Burstable **B1MS**, 32 GB lưu trữ, 32 GB backup, áp dụng **12 tháng** đầu sau khi đăng ký (tiêu đề trang: "monthly free amounts for 12 months"); vượt mức tính giá thường.
 
 Hệ quả chi phí: PostgreSQL miễn phí nếu tạo đúng B1ms + 32 GB; chỉ tốn App Service B1 khoảng 13 USD/tháng, nên 100 USD dùng được khoảng 7 tháng.
 
@@ -143,6 +164,80 @@ Server lỗi ở Korea Central: dòng còn sót trong `rg-trosync`, Overview bá
 
 Server → **Settings → Databases** → **+ Add** → Name `trosync` (UTF8, en_US.utf8 mặc định) → Save. Danh sách: `azure_maintenance`, `azure_sys` (hệ thống), `postgres`, `trosync`. Endpoint của server ghi ở trình quản lý mật khẩu cùng tên đăng nhập quản trị (Bước 4 cần để tạo chuỗi kết nối).
 
-## Bước 3 trở đi
+## Bước 3. App Service plan và Web App (xong 22/11/2026)
 
-Sẽ ghi tiếp khi làm.
+### 3.1 App Service plan — xong 22/11/2026
+
+**App Service plans → + Create**: Subscription Azure for Students, Resource Group `rg-trosync`, Name `plan-trosync`, Operating System **Linux**, Region **Japan East**, Pricing plan **Basic B1** (1,75 GB, 1 vCPU; form hiện sẵn B1, không cần Explore pricing plans). Zone redundancy bị mờ ở Disabled ("not available on the selected pricing tier"). Review + create ghi SKU **Basic**, Size **Small** (tức B1); trang này không hiện giá. Create → deployment complete dưới 1 phút. Từ đây credit bị trừ khoảng 13 USD/tháng.
+
+### 3.2 Web App — xong 22/11/2026
+
+**App Services → + Create → Web App** (không chọn Web App + Database).
+
+- Basics: Resource Group `rg-trosync`; Name **`trosync`**; Publish **Container**; Linux; Japan East; Linux Plan `plan-trosync (B1)`; Zone redundancy Disabled; Managed Instance tắt.
+- Form không cho tắt **Secure unique default hostname** (Review ghi Enabled): địa chỉ luôn có chuỗi ngẫu nhiên, dạng `trosync-<chuỗi>.japaneast-01.azurewebsites.net`. Ban đầu đặt Name `QuanLyChoThuePhongTroWeb`, đổi sang `trosync` cho địa chỉ gọn (tên không đổi được sau khi tạo).
+- Database: không tick Create a Database.
+- Container: **Sidecar support mặc định bật**, kèm ô Port 80 → **tắt**. Lý do: workflow dùng `azure/webapps-deploy@v3` với `images:` (chế độ một container); app nghe 8080 nên cổng do `WEBSITES_PORT=8080` quyết định. Sau khi tắt: Other container registries, Public, `https://mcr.microsoft.com`, `appsvc/staticsite:latest`, Startup Command trống. Review không còn dòng Site Container Name / Port.
+- Networking mặc định (public On, VNet integration Off). Monitor + secure: Application Insights **No**, Defender không tick.
+- Chọn Container thì **không có tab Deployment**; Review ghi Basic authentication **Disabled**, Continuous deployment Not enabled. Bật SCM Basic Auth ở Bước 4.
+- Kết quả: deployment complete khoảng 1 phút. Overview: Status **Running**, Japan East, `plan-trosync (B1: 1)`, Container Image là image tạm; mở Default domain thấy trang "Hey, App Service developers!".
+
+## Bước 4. Cấu hình Web App (xong 22/11/2026)
+
+### 4.1 General settings — xong
+
+**Settings → Configuration → General settings**: SCM Basic Auth Publishing Credentials **bật**; FTP Basic Auth tắt, FTP state Disabled; **Always on** bật; **HTTPS only** bật; Minimum Inbound TLS và SCM Minimum Inbound TLS **1.2**; Session affinity tắt; Client certificate mode Ignore. Apply → Continue.
+
+- Trang này **không có ô Web sockets** (Web App Linux, portal mới). Kiểm chuông thông báo ở Bước 6.
+- **Chưa bật Health check**: image tạm không có `/QuanLyNhaTro/DangNhap`. Bật sau lần deploy đầu.
+
+### 4.2 Biến môi trường — xong
+
+Azure tạo sẵn 4 biến: `DOCKER_REGISTRY_SERVER_PASSWORD` (trống), `DOCKER_REGISTRY_SERVER_URL` (`https://mcr.microsoft.com`), `DOCKER_REGISTRY_SERVER_USERNAME` (trống), `WEBSITES_ENABLE_APP_SERVICE_STORAGE` (`false`). Đã sửa URL thành `https://ghcr.io`, storage thành `true`, xóa hai biến trống.
+
+Thêm: `WEBSITES_PORT=8080`, `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, `DataProtection__KeysPath=/home/DataProtection-Keys`, `OnlinePayment__PublicBaseUrl` (Default domain của Web App, không có `/` cuối), và các biến bí mật `ConnectionStrings__DefaultConnection`, `AdminSeed__Password`, `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` (giá trị chỉ ở Azure và trình quản lý mật khẩu). Tổng 12 biến, Apply cuối trang → Confirm.
+
+- Username/Password trong chuỗi kết nối là tài khoản quản trị PostgreSQL (Bước 2.2); xem tên ở server → Overview → Administrator login; quên mật khẩu thì Reset password.
+- **Sự cố:** một ảnh chụp danh sách lúc đang Show values làm lộ giá trị `AdminSeed__Password` (mật khẩu yếu). Đã yêu cầu đổi sang mật khẩu mạnh, không lưu ảnh đó. Luôn Hide values trước khi chụp.
+- Bấm Apply trong hộp thoại từng biến chưa lưu lên Azure: dòng có vạch tím bên trái là chưa lưu.
+- Cân nhắc thay Cloudinary bằng Azure Blob Storage: không làm. Cloudinary Free không hết hạn, code đã có và đã test (tên Cloudinary nằm cả ở Application và cổng khách vãng lai); Blob chỉ miễn phí 5 GB trong 12 tháng và phải viết lại service.
+
+## Bước 5. Deploy lần đầu (xong 22/11/2026)
+
+- Overview → **Download publish profile** (`trosync.PublishSettings`, khoảng 2 KB). Trước deploy Overview ghi Runtime status "Issues Detected": image tạm nghe cổng 80 trong khi `WEBSITES_PORT=8080`, bình thường.
+- GitHub → Settings → Secrets and variables → Actions: secret `AZURE_WEBAPP_PUBLISH_PROFILE`, variable `AZURE_WEBAPP_NAME=trosync`. Xóa file publish profile khỏi máy.
+- Actions → CI/CD → **Run workflow** (master): lần chạy #5 xanh, 12 phút 37 giây (Build và test khoảng 7 phút; Build image và deploy Azure khoảng 5 phút).
+- Package GHCR **đã công khai sẵn** (repo công khai), tải manifest không cần đăng nhập; không phải đổi visibility.
+- Khoảng 3 phút sau deploy, `/QuanLyNhaTro/DangNhap` trả 200 "Đăng nhập | TroSync", server Kestrel.
+- Log stream trống tới khi bật **App Service logs → Application logging: File System** (35 MB, 3 ngày). Log có `Request finished ... https://...` (forwarded headers đúng). Tìm `chạy lại` (Last 60 minutes): `ContractExpiryAlertJob` và `InvoiceReminderJob` hẹn **2026-11-23 01:00 UTC**.
+
+## Bước 6. Kiểm sau deploy (xong 24/11/2026)
+
+- Xong: trang đăng nhập có HTTPS; đăng nhập `admin` bằng mật khẩu `AdminSeed__Password` vào được Bảng điều khiển (dữ liệu trống); đã xóa biến `AdminSeed__Password` (còn 11 biến).
+- 24/11/2026: đã đổi mật khẩu admin trong web (`/QuanLyNhaTro/DoiMatKhau`).
+- 24/11/2026: bật Health check (Configuration → tab Health check, path `/QuanLyNhaTro/DangNhap`, threshold 10 phút). Một instance nên Azure không gỡ instance, chỉ thay instance nếu không khỏe liên tục 1 giờ. Metrics → Health check status (Avg) ở mức 100.
+- 24/11/2026: tạo dữ liệu thử (chi nhánh `CNTEST`, phòng P.101, một người thuê, hợp đồng và một bản gia hạn); sơ đồ phòng đúng (đã thuê, còn 37 ngày). Tải ảnh phòng lên Cloudinary được (1/10 ảnh).
+- Giữ dữ liệu TEST tới khi bàn giao cho chủ trọ thật (cùng lúc Bước 8.2) (cần hợp đồng, hóa đơn để thử email, QR, SePay); email người thuê TEST phải là email của người làm thử.
+- 24/11/2026: chuông thông báo nhận thông báo gia hạn hợp đồng. Restart Web App xong, Overview ghi Health Check 100% (Healthy 1 / Degraded 0).
+- Tải lại web sau Restart vẫn còn đăng nhập (khóa phiên trong `/home` được giữ).
+- Phát hiện: mặc định `Gemini:Model` trong `GeminiChatModel.cs` là `gemini-1.5-flash` (model cũ); trên Azure phải đặt `Gemini__Model` cùng model đang chạy ở máy (Bước 7).
+
+## Bước 7. Gmail, Telegram, trợ lý AI (xong 26/11/2026)
+
+- 25/11/2026, 7.1: thêm `EmailSettings__SenderEmail`, `EmailSettings__Password` (App Password), `EmailSettings__SenderName`, `AutoReminderSettings__Enabled=true`, `ContractAlertSettings__Enabled=true`, `ContractAlertSettings__AdminEmail`; Apply → "Successfully updated app settings". Danh sách 18 biến: có thêm `WEBSITE_HEALTHCHECK_MAXPINGFAILURES` do Azure tự tạo khi bật Health check (giữ nguyên).
+- 25/11/2026: phát hành hóa đơn T11 P.101 (TEST), email hóa đơn tới hộp thư người thử, người gửi "TroSync". 7.1 xong.
+- Khung QR trong email trống (chưa có `VietQRSettings__*`, Bước 8). Số tiền trong email hiện `1,000,000`: `MailKitEmailService` dùng `string.Format("{0:#,##0}")` theo culture hiện tại, container không có culture vi-VN; tiêu đề cột ghi "Don giá" thiếu dấu. Lỗi hiển thị nhỏ, chưa sửa.
+- Ghi chú: hợp đồng gia hạn sớm hiện "Đang hoạt động" trước ngày bắt đầu, hợp đồng cũ "Đã gia hạn". Đúng spec `docs/features/thanh-ly-gia-han-hop-dong/spec.md` mục 5.2, không phải lỗi deploy.
+- 25/11/2026, 7.2: thêm `Telegram__Enabled=true`, `Telegram__BotToken`, `Telegram__DefaultChatId` (chat riêng, Chat ID số dương; sau này đổi sang nhóm thì sửa một biến). 21 biến; web vẫn trả 200 sau Apply. Telegram chỉ gửi khi có chuyển khoản online, thử ở Bước 8.
+- 25/11/2026, 7.3: thêm `Gemini__ApiKey`, `Gemini__Model` (23 biến, "Successfully updated app settings"). Thử trợ lý: "Trợ lý AI tạm thời không phản hồi (HTTP 503)". AI Studio → Usage ghi 3 lỗi `503 ServiceUnavailable` hôm nay: yêu cầu tới Google, khóa và tên model đúng, model quá tải phía Google. Log stream giao diện preview không thấy dòng `Lỗi Gemini API`; thử lại bằng giao diện cũ. `GeminiChatModel` không tự thử lại khi 503.
+- 26/11/2026: hỏi lại vẫn 503. Lỗi 503 "model is overloaded / high demand" là lỗi dung lượng phía Google, gặp nhiều ở gói miễn phí (diễn đàn Google AI Developers). Hướng xử lý: đọc nội dung lỗi trong Log stream giao diện cũ; thử model khác trong AI Studio Chat rồi đặt mã model vào `Gemini__Model`; lâu dài thêm thử lại có giãn cách khi 503 (cần sửa `GeminiChatModel`).
+- 26/11/2026: đổi `Gemini__Model` từ bản 3.8 Flash sang **2.5 Flash** → trợ lý trả lời được. Bước 7 xong (Telegram thử cùng SePay ở Bước 8).
+
+## Bước 8. VietQR và SePay (8.1 xong, 8.2 tạm hoãn)
+
+- 26/11/2026, 8.1 Test mode: tạo tài khoản giả MBBank `0000000001`; webhook "Gửi tới URL của tôi", Tiền vào, JSON, bật gửi lại, bật "Dùng để xác thực thanh toán" (không bật "Chỉ gửi khi có mã thanh toán", không lọc tiền tố), HMAC-SHA256.
+- Azure thêm `VietQRSettings__BankId`, `VietQRSettings__AccountNumber`, `VietQRSettings__AccountName`, `SePay__Enabled`, `SePay__WebhookSecret`, `SePay__ApiBaseUrl` (sandbox; xóa khi chạy thật). POST không chữ ký vào `/api/webhooks/payment/sepay`: 404 ngay sau Apply (web chưa khởi động lại), khoảng 1 phút sau 401 (đã bật, từ chối vì thiếu chữ ký).
+- Gửi thử webhook từ SePay: "Gửi thử thành công! HTTP 200 (692ms)". Còn webhook cũ trỏ ngrok cùng tài khoản: khuyên tắt khi thử Azure.
+- Người dùng gửi thử giao dịch tiền vào từ SePay: Telegram (chat riêng) nhận được tin. 7.2 Telegram xác nhận chạy trên Azure. Chờ mô phỏng `TTPTHD1` đủ 1.218.000 để kiểm hóa đơn Đã thanh toán và email biên lai.
+- 30/11/2026: mô phỏng Tiền vào 1.218.000, nội dung `TTPTHD1`, tài khoản giả. Hóa đơn tháng 11 P.101 chuyển "Đã thanh toán"; Telegram "THU TIỀN TRỌ THÀNH CÔNG", trạng thái "ĐÃ THANH TOÁN ĐỦ", kèm mã giao dịch SePay; email biên lai "ĐÃ THU TIỀN", còn nợ 0đ; chuông "Đã nhận chuyển khoản 1.218.000đ – P.101". **8.1 xong.** Chưa chụp ảnh trường hợp sai nội dung (Telegram "cần xử lý tay").
+- 30/11/2026: **tạm hoãn 8.2 và Bước 9**, vì chưa có chủ trọ dùng thật (chưa có tài khoản ngân hàng thật để liên kết SePay). Trong lúc còn Test mode, QR trên hóa đơn trỏ tài khoản giả `0000000001`, nên chỉ dùng để trình diễn. Dữ liệu TEST giữ lại để demo, xóa khi bàn giao.

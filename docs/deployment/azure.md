@@ -26,13 +26,13 @@ Giá thay đổi theo vùng và thời điểm; kiểm lại bằng [Azure Prici
 | Dịch vụ | Gói | Ước tính/tháng |
 | --- | --- | --- |
 | App Service plan Linux | B1 (1 vCPU, 1,75 GB RAM) | khoảng 13 USD |
-| PostgreSQL Flexible Server | Burstable B1ms, 32 GB | khoảng 15–18 USD (có thể miễn phí 12 tháng, xem mục Free services trong portal) |
+| PostgreSQL Flexible Server | Burstable B1ms, 32 GB | 0 trong 12 tháng đầu nhờ Free services của tài khoản Student (750 giờ/tháng, 32 GB; đã kiểm 16/11/2026). Ngoài gói miễn phí khoảng 15–23 USD |
 | GHCR, GitHub Actions | Repo công khai | 0 |
 
-100 USD đủ khoảng 3 tháng; nếu PostgreSQL nằm trong Free services thì khoảng 7 tháng. Tiết kiệm:
+PostgreSQL miễn phí nên 100 USD đủ khoảng 7 tháng cho App Service B1 (nếu không có Free services thì khoảng 3 tháng). Tiết kiệm:
 
 - Tạo **Budget**: Cost Management → bấm **(change)** cạnh Scope, chọn subscription Azure for Students (mặc định là Billing account) → **Monitoring → Budgets** → **+ Add**, 35 USD/tháng, cảnh báo Actual 50/80/100%.
-- Không demo thì **Stop** PostgreSQL (Azure tự bật lại sau 7 ngày). App Service plan vẫn tính tiền khi web dừng; muốn ngừng hẳn thì xóa plan.
+- Không cần **Stop** PostgreSQL: B1ms đang miễn phí nên dừng không tiết kiệm gì, và Azure tự bật lại sau 7 ngày. App Service plan vẫn tính tiền khi web dừng; muốn ngừng hẳn thì xóa plan, bỏ dự án thì xóa cả resource group.
 - Không gói F1: không có Always On, RAM 1 GB không đủ nạp model ONNX cùng app.
 
 ## Bước 1. Tạo tài nguyên trên Azure Portal
@@ -49,25 +49,28 @@ Tài khoản Student chỉ được tạo tài nguyên ở vài vùng. Xem danh 
    - Tạo xong, vào **Databases** → Add, tên ví dụ `trosync`.
    - Chuỗi kết nối: `Host=<server>.postgres.database.azure.com;Port=5432;Database=trosync;Username=<admin>;Password=<mat-khau>;SSL Mode=Require`
 3. **App Service plan**: Linux, gói **B1**.
-4. **Web App**: Publish = **Container**, OS Linux, chọn plan vừa tạo. Ở tab Container chọn Other container registries, image tạm `mcr.microsoft.com/appsvc/staticsite:latest` (workflow sẽ thay bằng image thật ở lần deploy đầu).
+4. **Web App**: Publish = **Container**, OS Linux, chọn plan vừa tạo. Ở tab Container **tắt Sidecar support** (mặc định bật; workflow `azure/webapps-deploy` với `images:` chỉ chạy ở chế độ một container, và app nghe cổng 8080 chứ không phải Port 80 của form), chọn Other container registries, Public, `https://mcr.microsoft.com`, image tạm `appsvc/staticsite:latest` (workflow sẽ thay bằng image thật ở lần deploy đầu). Không tạo Database ở tab Database; Application Insights **No**.
+   - Form luôn bật Secure unique default hostname: địa chỉ là **Default domain** trên Overview (dạng `https://<ten>-<chuoi>.<vung>-01.azurewebsites.net`), không phải `https://<ten>.azurewebsites.net`. Dùng đúng địa chỉ đó cho `OnlinePayment__PublicBaseUrl`, webhook SePay.
+   - Chọn Container thì form không có tab Deployment; Basic authentication bật ở bước Cấu hình (SCM Basic Auth Publishing Credentials).
 
 ## Bước 2. Cấu hình Web App
 
 **Settings → Configuration → General settings**:
 
-- Always On: **On** (job nền chạy liên tục).
-- Web sockets: **On** (SignalR `/thongBaoHub`).
+- Always On: **On** (bắt buộc: tắt thì web ngủ khi không ai truy cập, job 8:00 không chạy).
+- Web sockets: **On** (SignalR `/thongBaoHub`). Web App Linux trên portal mới có thể không còn ô này; khi đó bỏ qua (SignalR tự chuyển cách kết nối) và kiểm chuông thông báo sau deploy.
 - HTTPS Only: **On**. Minimum TLS 1.2.
 - SCM Basic Auth Publishing Credentials: **On** (cần để tải publish profile).
 
-**Settings → Health check**: đường dẫn `/QuanLyNhaTro/DangNhap`.
+**Settings → Configuration → Health check**: đường dẫn `/QuanLyNhaTro/DangNhap`. Chỉ bật **sau lần deploy đầu**: image tạm không có trang này, bật sớm thì Azure coi web hỏng và khởi động lại liên tục.
 
-**Settings → Environment variables → App settings** (bấm "Show values" để kiểm, không chép ra nơi khác):
+**Settings → Environment variables → App settings** (bấm "Show values" để kiểm, không chép ra nơi khác; bấm "Hide values" trước khi chụp màn hình). Azure tạo sẵn 4 biến cho Web App container: sửa `WEBSITES_ENABLE_APP_SERVICE_STORAGE` từ `false` sang `true`, đổi `DOCKER_REGISTRY_SERVER_URL` từ `https://mcr.microsoft.com` sang `https://ghcr.io`, xóa `DOCKER_REGISTRY_SERVER_USERNAME` và `DOCKER_REGISTRY_SERVER_PASSWORD` (trống; package GHCR để Public). Thêm/sửa xong phải bấm **Apply** cuối trang danh sách → Confirm (vạch tím bên trái dòng là chưa lưu):
 
 | Tên | Giá trị | Ghi chú |
 | --- | --- | --- |
 | `WEBSITES_PORT` | `8080` | Cổng container lắng nghe (Dockerfile) |
-| `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Gắn thư mục bền `/home` vào container |
+| `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Gắn thư mục bền `/home` vào container (mặc định Azure đặt `false`) |
+| `DOCKER_REGISTRY_SERVER_URL` | `https://ghcr.io` | Kho chứa image TroSync (mặc định là kho của image tạm) |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` | Bắt buộc: Azure kết thúc HTTPS trước container; thiếu thì app tưởng request là HTTP (cookie không Secure, không HSTS) và mọi người dùng chung một IP, giới hạn đăng nhập sai theo IP sẽ khóa cả hệ thống |
 | `DataProtection__KeysPath` | `/home/DataProtection-Keys` | Giữ khóa cookie qua các lần deploy/khởi động lại |
@@ -76,9 +79,10 @@ Tài khoản Student chỉ được tạo tài nguyên ở vài vùng. Xem danh 
 | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | | Ảnh đồng hồ, minh chứng |
 | `EmailSettings__SenderEmail`, `EmailSettings__Password` | Gmail + App Password | |
 | `VietQRSettings__BankId`, `VietQRSettings__AccountNumber`, `VietQRSettings__AccountName` | | |
-| `Gemini__ApiKey` (và `Gemini__Model` nếu cần) | | Trợ lý AI |
+| `Gemini__ApiKey`, `Gemini__Model` | | Trợ lý AI. Đặt `Gemini__Model` cùng model đang chạy ở máy: mặc định trong code là `gemini-1.5-flash`, model cũ đã ngừng |
 | `OnlinePayment__PublicBaseUrl` | `https://<ten-app>.azurewebsites.net` | Link trong email, webhook/IPN |
 | `ContractAlertSettings__AdminEmail` | | Nhận cảnh báo hợp đồng |
+| `AutoReminderSettings__Enabled`, `ContractAlertSettings__Enabled` | `true` | Bật email nhắc hóa đơn quá hạn và cảnh báo hợp đồng (mặc định tắt); cần SMTP |
 
 Các khóa tùy chọn khác (SePay, VNPay, Telegram, giới hạn đăng nhập...) xem [.env.example](../../.env.example); tên biến giống hệt.
 
@@ -97,9 +101,11 @@ Tài khoản Student thuộc tenant của trường thường không cho tạo A
 ## Bước 4. Lần deploy đầu
 
 1. Push `master` (hoặc Actions → CI/CD → Run workflow).
-2. Lần đầu GHCR tạo package ở chế độ **private**, App Service không kéo được image. Vào GitHub → Profile → **Packages** → package của repo → Package settings → **Change visibility → Public** (image không chứa bí mật: `.dockerignore` loại `appsettings*.json` và `.env`). Rồi chạy lại job deploy.
+2. Package GHCR của repo công khai thường công khai sẵn (lần deploy đầu 22/11/2026 tải được không cần đăng nhập). Nếu Log stream báo không kéo được image (private): GitHub → Profile → **Packages** → package của repo → Package settings → **Change visibility → Public** (image không chứa bí mật: `.dockerignore` loại `appsettings*.json` và `.env`), rồi Restart Web App.
    - Muốn giữ private: tạo Personal access token (classic) quyền `read:packages`, khai trong Web App → Deployment Center: registry `https://ghcr.io`, username GitHub, password là token.
-3. Theo dõi log: Web App → **Log stream**. Lần khởi động đầu app tự migrate DB trống và tạo admin từ `AdminSeed__Password`.
+3. Theo dõi log: Web App → **Log stream**. Lần khởi động đầu app tự migrate DB trống và tạo admin từ `AdminSeed__Password`. Khởi động xong phải có hai dòng `InvoiceReminderJob ... sẽ chạy lại lúc ... 01:00 UTC` và `ContractExpiryAlertJob ... sẽ chạy lại lúc ... 01:00 UTC` (8:00 giờ VN). Tránh deploy trong khoảng 7:50 tới 8:10: khởi động lại đúng 8:00 thì bỏ lượt hôm đó.
+   - Log stream trống ("Waiting for log entries") là do chưa bật ghi log: **Monitoring → App Service logs → Application logging: File System** (Quota 35 MB, Retention 3 ngày) → Save. Dòng hẹn job chỉ ghi lúc khởi động: tìm `chạy lại` với TIMEFRAME Last 60 minutes, hoặc Restart.
+   - Mỗi lần push `master` sau này tự test rồi deploy; database giữ nguyên, migration mới tự chạy khi khởi động, admin không bị tạo lại.
 
 ## Bước 5. Kiểm sau deploy
 
