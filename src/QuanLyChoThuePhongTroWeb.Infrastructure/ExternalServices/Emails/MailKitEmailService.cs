@@ -228,7 +228,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.Emails
                 <div>- Ngân hàng: <strong>{Encode(bankId)}</strong></div>
                 <div>- Số tài khoản: <strong>{Encode(accountNumber)}</strong></div>
                 <div>- Tên chủ TK: <strong>{Encode(accountName)}</strong></div>
-                <div>- Số tiền: <strong style='color: #d9001b;'>{string.Format("{0:#,##0}", hoaDon.ConLai)} đ</strong></div>
+                <div>- Số tiền: <strong style='color: #d9001b;'>{InvoicePaymentPolicy.FormatVnd(hoaDon.ConLai)} đ</strong></div>
                 <div>- Nội dung: <code style='color: #0056b3; font-weight: bold; font-size: 14px;'>{Encode(memo)}</code></div>
             </div>
         </div>";
@@ -275,7 +275,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.Emails
 
                 string FormatVND(decimal amount)
                 {
-                    return string.Format("{0:#,##0}", amount);
+                    return InvoicePaymentPolicy.FormatVnd(amount);
                 }
 
                 string hanThanhToanHtml = string.IsNullOrEmpty(hoaDon.HanThanhToan)
@@ -372,7 +372,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.Emails
                 <tr>
                     <th style='text-align: center;'>STT</th>
                     <th>Dịch vụ</th>
-                    <th style='text-align: right;'>Don giá</th>
+                    <th style='text-align: right;'>Đơn giá</th>
                     <th style='text-align: center;'>SL</th>
                     <th style='text-align: center;'>Đơn vị</th>
                     <th style='text-align: right;'>Thành tiền</th>
@@ -459,7 +459,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.Emails
 
                 string FormatVND(decimal amount)
                 {
-                    return string.Format("{0:#,##0}", amount);
+                    return InvoicePaymentPolicy.FormatVnd(amount);
                 }
 
                 bodyBuilder.HtmlBody = $@"
