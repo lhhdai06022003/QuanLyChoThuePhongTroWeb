@@ -30,6 +30,19 @@ Các README sau mô tả **công việc dự kiến và người sở hữu**, t
 
 Quyền sở hữu file và lịch 60 ngày nằm trong [roadmap](../roadmap-60-ngay.md). Không đánh dấu hoàn thành chỉ vì đã có entity, migration hoặc thư mục tài liệu.
 
+## Lộ trình sau triển khai Azure (duyệt 30/11/2026)
+
+Mục tiêu: chạy thật cho chủ trọ và bảo vệ tiểu luận; ưu tiên nghiệp vụ còn thiếu. Làm theo thứ tự, mỗi giai đoạn một nhánh, đủ README → spec (duyệt) → plan → code → review.
+
+| Giai đoạn | Nhánh | Nội dung | Schema |
+| --- | --- | --- | --- |
+| 0. Ổn định chạy thật | `feature/on-dinh-chay-that` | Email hiện tiền vi-VN; nhãn "Chưa hiệu lực" cho hợp đồng gia hạn sớm; model Gemini mặc định và thử lại khi 503; giới hạn tần suất đăng ký khách; thu hồi phiên khi đổi mật khẩu; health check (sửa `Program.cs`, duyệt riêng); gói NuGet cảnh báo High (hỏi riêng) | Không |
+| 1. Sổ chi phí và lợi nhuận | `feature/so-chi-phi` | Phiếu chi theo chi nhánh/phòng/danh mục, ảnh chứng từ; gợi ý phiếu chi từ sự cố chủ trọ chịu chi phí (`CongVaoHoaDon = false`); tab Báo cáo "Lợi nhuận" + Excel, KPI Dashboard, công cụ trợ lý AI. Lợi nhuận chỉ Admin | Có (bảng mới) |
+| 2. Nhật ký thao tác | `feature/nhat-ky-thao-tac` | Ghi tường minh hành động nhạy cảm (hóa đơn, dòng thanh toán, cấn trừ cọc, hợp đồng, giá, phân công, tài khoản, phiếu chi) trong cùng giao dịch; màn Admin lọc và xem trước/sau | Có (bảng mới) |
+| 3. Tài sản và biên bản bàn giao | `feature/tai-san-ban-giao` | Thiết bị theo phòng; biên bản nhận phòng khi tạo hợp đồng và trả phòng khi thanh lý; khấu trừ hư hỏng vào cấn trừ cọc | Có (bảng mới) |
+
+Để sau: PWA/thông báo đẩy cho khách thuê, Zalo OA, gom các chỗ `AddHours(7)` về `VietnamTime`, Bước 8.2 ngân hàng thật và tên miền (khi có chủ trọ).
+
 
 ## Vai trò người dùng
 
@@ -173,6 +186,6 @@ Các mục sau chưa có hoặc chưa hoàn chỉnh trong mã nguồn:
 - Quản lý ảnh tin phòng: chưa có xóa, sắp xếp hay đổi ảnh đại diện; phòng đủ 10 ảnh không thêm được. Test tự động dùng storage giả; người dùng đã thử tải ảnh với Cloudinary thật ngày 24/10/2026 và báo thành công.
 - Đặt lịch xem theo khung giờ: mã `ViewingSlotAdmin*` còn nhưng không có giao diện và `ViewingRequestService` từ chối `SlotId`.
 - Thanh toán trực tuyến đợt 2 (VNPay) đã thử sandbox V01–V07 và kiểm giao diện 375 px (26/10/2026); còn để sau: tab đang chọn khó phân biệt, DataTables trang hóa đơn khách còn tiếng Anh; đồng bộ bù SePay chưa xác nhận nên `SePay:SyncRecordEnabled` giữ tắt.
-- Mobile app, IoT và CI workflow (`.github/workflows` chỉ có `.gitkeep`).
+- Mobile app, IoT. (CI/CD đã có ở `.github/workflows/ci-cd.yml`, deploy Azure.)
 
 Migration 1 và Migration 2 thêm lần lượt 5 và 15 bảng; các migration sau đó (mới nhất `AddAutoInvoiceReviewWindow`) không làm đổi số bảng. EF model và kiểm thử kỳ vọng 37 bảng nghiệp vụ; đã đối chiếu lại ngày 22/10/2026 bằng `has-pending-model-changes` (không có thay đổi mô hình chưa có migration), chưa xác minh lại database đang chạy. Xem [roadmap 60 ngày](../roadmap-60-ngay.md), [spec hai migration](../superpowers/specs/2026-09-21-database-foundation-two-migrations-design.md) và hai kế hoạch triển khai trong [superpowers/plans](../superpowers/plans/).
