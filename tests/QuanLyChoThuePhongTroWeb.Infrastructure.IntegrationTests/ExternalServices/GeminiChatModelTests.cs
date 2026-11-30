@@ -48,7 +48,58 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
         {
             var settings = new Dictionary<string, string?> { { "Gemini:ApiKey", apiKey }, { "Gemini:Model", "gemini-test" } };
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-            return new GeminiChatModel(new HttpClient(handler), configuration, logger ?? NullLogger<GeminiChatModel>.Instance);
+            return new GeminiChatModel(new HttpClient(handler), configuration, logger ?? NullLogger<GeminiChatModel>.Instance)
+            {
+                RetryDelays = new[] { TimeSpan.Zero, TimeSpan.Zero }
+            };
+        }
+
+        // Trả lần lượt các mã trạng thái cho từng lần gọi (mã cuối lặp lại), đếm số lần gọi.
+        private static FakeHttpMessageHandler Sequence(List<int> calls, params HttpStatusCode[] statuses)
+            => new()
+            {
+                Handler = (_, _) =>
+                {
+                    var status = statuses[Math.Min(calls.Count, statuses.Length - 1)];
+                    calls.Add((int)status);
+                    var body = status == HttpStatusCode.OK ? TextResponse : "{\"error\":\"overloaded\"}";
+                    return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+                }
+            };
+
+        [Fact]
+        public async Task Overloaded503_ThenOk_RetriesAndSucceeds()
+        {
+            var calls = new List<int>();
+
+            var result = await CreateModel(Sequence(calls, HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK)).GenerateAsync(SimpleRequest());
+
+            Assert.True(result.Success);
+            Assert.Equal(new[] { 503, 200 }, calls);
+        }
+
+        [Fact]
+        public async Task Overloaded503_EveryTime_GivesUpAfterTwoRetries()
+        {
+            var calls = new List<int>();
+
+            var result = await CreateModel(Sequence(calls, HttpStatusCode.ServiceUnavailable)).GenerateAsync(SimpleRequest());
+
+            Assert.False(result.Success);
+            Assert.Equal(AiModelErrorKind.HttpError, result.ErrorKind);
+            Assert.Equal(503, result.HttpStatusCode);
+            Assert.Equal(3, calls.Count);
+        }
+
+        [Fact]
+        public async Task QuotaExceeded429_IsNotRetried()
+        {
+            var calls = new List<int>();
+
+            var result = await CreateModel(Sequence(calls, HttpStatusCode.TooManyRequests)).GenerateAsync(SimpleRequest());
+
+            Assert.Equal(429, result.HttpStatusCode);
+            Assert.Single(calls);
         }
 
         private static FakeHttpMessageHandler Respond(HttpStatusCode status, string body)

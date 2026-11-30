@@ -21,11 +21,15 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
         private readonly string _model;
         private readonly ILogger<GeminiChatModel> _logger;
 
+        // Gemini hay trả 503 (quá tải) trong vài giây: thử lại sau các khoảng chờ này. Test đặt khoảng chờ 0.
+        public IReadOnlyList<TimeSpan> RetryDelays { get; init; } = new[] { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2) };
+
         public GeminiChatModel(HttpClient httpClient, IConfiguration configuration, ILogger<GeminiChatModel>? logger = null)
         {
             _httpClient = httpClient;
             _apiKey = configuration["Gemini:ApiKey"] ?? string.Empty;
-            _model = configuration["Gemini:Model"] ?? "gemini-1.5-flash";
+            // gemini-1.5-* đã bị Google ngừng; mặc định khớp appsettings.example.json.
+            _model = configuration["Gemini:Model"] ?? "gemini-2.5-flash";
             _logger = logger ?? NullLogger<GeminiChatModel>.Instance;
         }
 
@@ -39,23 +43,36 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
             try
             {
                 var url = $"https://generativelanguage.googleapis.com/v1beta/models/{_model}:generateContent";
-                using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url)
-                {
-                    Content = new StringContent(BuildBody(request).ToJsonString(), Encoding.UTF8, "application/json")
-                };
-                httpRequest.Headers.Add("x-goog-api-key", _apiKey);
+                var body = BuildBody(request).ToJsonString();
 
-                using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
-                var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
-
-                if (!response.IsSuccessStatusCode)
+                for (var attempt = 0; ; attempt++)
                 {
+                    using var httpRequest = new HttpRequestMessage(HttpMethod.Post, url)
+                    {
+                        Content = new StringContent(body, Encoding.UTF8, "application/json")
+                    };
+                    httpRequest.Headers.Add("x-goog-api-key", _apiKey);
+
+                    using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
+                    var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                    if (response.IsSuccessStatusCode)
+                    {
+                        return ParseResponse(responseText);
+                    }
+
+                    var status = (int)response.StatusCode;
                     var truncated = responseText.Length > 500 ? responseText.Substring(0, 500) : responseText;
-                    _logger.LogWarning("Lỗi Gemini API (HTTP {StatusCode}): {ErrorContent}", (int)response.StatusCode, truncated);
-                    return AiModelResult.Fail(AiModelErrorKind.HttpError, (int)response.StatusCode);
-                }
+                    if (IsTransient(status) && attempt < RetryDelays.Count)
+                    {
+                        _logger.LogWarning("Gemini API tạm lỗi (HTTP {StatusCode}), thử lại lần {Attempt}", status, attempt + 1);
+                        await Task.Delay(RetryDelays[attempt], cancellationToken);
+                        continue;
+                    }
 
-                return ParseResponse(responseText);
+                    _logger.LogWarning("Lỗi Gemini API (HTTP {StatusCode}): {ErrorContent}", status, truncated);
+                    return AiModelResult.Fail(AiModelErrorKind.HttpError, status);
+                }
             }
             catch (Exception ex) when ((ex is HttpRequestException or JsonException or TaskCanceledException) && !cancellationToken.IsCancellationRequested)
             {
@@ -63,6 +80,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
                 return AiModelResult.Fail(AiModelErrorKind.Unavailable);
             }
         }
+
+        // 502/503/504: máy chủ Google quá tải hoặc tạm gián đoạn. 429 (hết hạn mức) thử lại ngay không giúp được.
+        private static bool IsTransient(int status) => status is 502 or 503 or 504;
 
         private static JsonObject BuildBody(AiModelRequest request)
         {
