@@ -79,7 +79,7 @@ Tài khoản Student chỉ được tạo tài nguyên ở vài vùng. Xem danh 
 | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | | Ảnh đồng hồ, minh chứng |
 | `EmailSettings__SenderEmail`, `EmailSettings__Password` | Gmail + App Password | |
 | `VietQRSettings__BankId`, `VietQRSettings__AccountNumber`, `VietQRSettings__AccountName` | | |
-| `Gemini__ApiKey`, `Gemini__Model` | | Trợ lý AI. Đặt `Gemini__Model` cùng model đang chạy ở máy: mặc định trong code là `gemini-1.5-flash`, model cũ đã ngừng |
+| `Gemini__ApiKey`, `Gemini__Model` | | Trợ lý AI. Bỏ trống `Gemini__Model` thì dùng mặc định trong code `gemini-2.5-flash`; dòng `gemini-1.5-*` đã ngừng, đang đặt giá trị đó thì đổi hoặc xóa |
 | `OnlinePayment__PublicBaseUrl` | `https://<ten-app>.azurewebsites.net` | Link trong email, webhook/IPN |
 | `ContractAlertSettings__AdminEmail` | | Nhận cảnh báo hợp đồng |
 | `AutoReminderSettings__Enabled`, `ContractAlertSettings__Enabled` | `true` | Bật email nhắc hóa đơn quá hạn và cảnh báo hợp đồng (mặc định tắt); cần SMTP |
