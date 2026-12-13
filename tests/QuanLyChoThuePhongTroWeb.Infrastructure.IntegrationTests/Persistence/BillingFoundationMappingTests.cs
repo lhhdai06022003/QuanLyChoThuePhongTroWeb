@@ -24,13 +24,13 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
         }
 
         [Fact]
-        public void Model_ShouldContainExactly37BusinessEntities()
+        public void Model_ShouldContainExactly38BusinessEntities()
         {
             var entityTypes = _context.Model.GetEntityTypes()
                 .Where(e => !e.IsOwned())
                 .ToList();
 
-            Assert.Equal(37, entityTypes.Count);
+            Assert.Equal(38, entityTypes.Count);
             Assert.DoesNotContain(entityTypes, e => e.GetTableName() == "ket_qua_nhan_dang_chi_so");
             Assert.DoesNotContain(entityTypes, e => e.GetTableName() == "lich_su_dieu_chinh_chi_so");
         }
@@ -100,7 +100,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
         }
 
         [Fact]
-        public async Task AppliedDatabase_ShouldContainExactly37BusinessTables()
+        public async Task AppliedDatabase_ShouldContainExactly38BusinessTables()
         {
             var connectionString = Environment.GetEnvironmentVariable("QLCTPT_TEST_CONNECTION_STRING");
             Assert.False(string.IsNullOrWhiteSpace(connectionString));
@@ -138,8 +138,8 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
                 .ToHashSet(StringComparer.Ordinal);
             var unexpectedTables = databaseTables.Where(name => !modelTables.Contains(name)).ToList();
             Assert.True(
-                databaseTables.Count == 37,
-                $"Database '{databaseName}' expected 37 business tables but found {databaseTables.Count}. Unexpected tables: {string.Join(", ", unexpectedTables)}");
+                databaseTables.Count == 38,
+                $"Database '{databaseName}' expected 38 business tables but found {databaseTables.Count}. Unexpected tables: {string.Join(", ", unexpectedTables)}");
 
             await using var removedTablesCommand = connection.CreateCommand();
             removedTablesCommand.CommandText = """

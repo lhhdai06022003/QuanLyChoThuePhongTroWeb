@@ -1428,6 +1428,100 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Migrations
                     b.ToTable("nhan_vien_chi_nhanh");
                 });
 
+            modelBuilder.Entity("QuanLyChoThuePhongTroWeb.Domain.Entities.PhieuChi", b =>
+                {
+                    b.Property<int>("PhieuChiId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PhieuChiId"));
+
+                    b.Property<string>("AnhChungTuPublicId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("AnhChungTuUrl")
+                        .HasColumnType("text");
+
+                    b.Property<int>("ChiNhanhId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DanhMuc")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("HinhThucChi")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("LyDoHuy")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LyDoSua")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MaPhieu")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("NgayChi")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NgayHuy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NgaySua")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("NguoiHuyId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("NguoiSuaId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NguoiTaoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("PhongTroId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("SoTien")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int?>("YeuCauSuCoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PhieuChiId");
+
+                    b.HasIndex("NguoiHuyId");
+
+                    b.HasIndex("NguoiSuaId");
+
+                    b.HasIndex("NguoiTaoId");
+
+                    b.HasIndex("PhongTroId");
+
+                    b.HasIndex("YeuCauSuCoId")
+                        .IsUnique()
+                        .HasFilter("\"YeuCauSuCoId\" IS NOT NULL AND \"IsDeleted\" = false");
+
+                    b.HasIndex("ChiNhanhId", "NgayChi");
+
+                    b.ToTable("phieu_chi", t =>
+                        {
+                            t.HasCheckConstraint("CK_PhieuChi_SoTien", "\"SoTien\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("QuanLyChoThuePhongTroWeb.Domain.Entities.PhongTro", b =>
                 {
                     b.Property<int>("PhongTroId")
@@ -2350,6 +2444,53 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Migrations
                     b.Navigation("NguoiPhanCong");
 
                     b.Navigation("NguoiThuHoi");
+                });
+
+            modelBuilder.Entity("QuanLyChoThuePhongTroWeb.Domain.Entities.PhieuChi", b =>
+                {
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.ChiNhanh", "ChiNhanh")
+                        .WithMany()
+                        .HasForeignKey("ChiNhanhId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.NguoiDung", "NguoiHuy")
+                        .WithMany()
+                        .HasForeignKey("NguoiHuyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.NguoiDung", "NguoiSua")
+                        .WithMany()
+                        .HasForeignKey("NguoiSuaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.NguoiDung", "NguoiTao")
+                        .WithMany()
+                        .HasForeignKey("NguoiTaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.PhongTro", "PhongTro")
+                        .WithMany()
+                        .HasForeignKey("PhongTroId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QuanLyChoThuePhongTroWeb.Domain.Entities.YeuCauSuCo", "YeuCauSuCo")
+                        .WithMany()
+                        .HasForeignKey("YeuCauSuCoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ChiNhanh");
+
+                    b.Navigation("NguoiHuy");
+
+                    b.Navigation("NguoiSua");
+
+                    b.Navigation("NguoiTao");
+
+                    b.Navigation("PhongTro");
+
+                    b.Navigation("YeuCauSuCo");
                 });
 
             modelBuilder.Entity("QuanLyChoThuePhongTroWeb.Domain.Entities.PhongTro", b =>
