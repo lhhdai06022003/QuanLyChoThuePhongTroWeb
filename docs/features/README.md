@@ -37,7 +37,7 @@ Mục tiêu: chạy thật cho chủ trọ và bảo vệ tiểu luận; ưu ti�
 | Giai đoạn | Nhánh | Nội dung | Schema |
 | --- | --- | --- | --- |
 | 0. Ổn định chạy thật | `feature/on-dinh-chay-that` | Email hiện tiền vi-VN; nhãn "Chưa hiệu lực" cho hợp đồng gia hạn sớm; model Gemini mặc định và thử lại khi 503; giới hạn tần suất đăng ký khách; thu hồi phiên khi đổi mật khẩu; health check (sửa `Program.cs`, duyệt riêng); gói NuGet cảnh báo High (hỏi riêng) | Không |
-| 1. Sổ chi phí và lợi nhuận | `feature/so-chi-phi` | Phiếu chi theo chi nhánh/phòng/danh mục, ảnh chứng từ; gợi ý phiếu chi từ sự cố chủ trọ chịu chi phí (`CongVaoHoaDon = false`); tab Báo cáo "Lợi nhuận" + Excel, KPI Dashboard, công cụ trợ lý AI. Lợi nhuận chỉ Admin | Có (bảng mới) |
+| 1. Sổ chi phí và lợi nhuận | `feature/so-chi-phi` | Phiếu chi theo chi nhánh/phòng/danh mục, ảnh chứng từ; gợi ý phiếu chi từ sự cố chủ trọ chịu chi phí (`CongVaoHoaDon = false`); tab Báo cáo "Lợi nhuận" + Excel, KPI Dashboard, công cụ trợ lý AI. Lợi nhuận chỉ Admin | Có (bảng mới). [Spec v2](so-chi-phi/spec.md) đã duyệt 13/12/2026, có [plan](so-chi-phi/plan.md) |
 | 2. Nhật ký thao tác | `feature/nhat-ky-thao-tac` | Ghi tường minh hành động nhạy cảm (hóa đơn, dòng thanh toán, cấn trừ cọc, hợp đồng, giá, phân công, tài khoản, phiếu chi) trong cùng giao dịch; màn Admin lọc và xem trước/sau | Có (bảng mới) |
 | 3. Tài sản và biên bản bàn giao | `feature/tai-san-ban-giao` | Thiết bị theo phòng; biên bản nhận phòng khi tạo hợp đồng và trả phòng khi thanh lý; khấu trừ hư hỏng vào cấn trừ cọc | Có (bảng mới) |
 
