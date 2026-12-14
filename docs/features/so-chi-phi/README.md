@@ -5,8 +5,8 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 | Tài liệu | Trạng thái |
 | --- | --- |
 | [spec.md](spec.md) | v2, người dùng đã duyệt 13/12/2026 (chốt 4 câu ở mục 9 theo đề xuất) |
-| [plan.md](plan.md) | 8 task, viết 13/12/2026; xong Task 1 (13/12, chưa commit) |
-| Code | Task 1: entity `PhieuChi`, enum, cấu hình EF, migration `AddPhieuChi` |
+| [plan.md](plan.md) | 8 task, viết 13/12/2026; xong Task 1 (commit `0f87f7a`), Task 2 (chưa commit) |
+| Code | Task 1: entity, migration `AddPhieuChi`. Task 2: quyền `Expense.Write`, `PhieuChiService` |
 
 - **Nhánh:** `feature/so-chi-phi` (từ `master` = `d3ee3e6`).
 - **Schema:** có, thêm một bảng mới `phieu_chi` và một migration mới. Không đổi bảng cũ.

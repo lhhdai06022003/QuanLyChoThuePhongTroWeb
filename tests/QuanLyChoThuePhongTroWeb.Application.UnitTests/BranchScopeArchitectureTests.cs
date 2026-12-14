@@ -9,6 +9,7 @@ using QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.NguoiThues.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.OnlinePayments;
+using QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.PhongTros.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.ThanhVienHopDongs.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.YeuCauSuCos.Services;
@@ -40,7 +41,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             typeof(IInvoiceAdjustmentService),
             typeof(IBankTransferIngestionService),
             typeof(IInvoiceReceiptService),
-            typeof(ISePaySyncService)
+            typeof(ISePaySyncService),
+            typeof(IPhieuChiService)
         };
 
         private static readonly HashSet<string> Exceptions = new()

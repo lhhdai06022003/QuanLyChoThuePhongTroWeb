@@ -18,20 +18,20 @@
 
 ## Task 2 — Application: quyền và service phiếu chi (model lớn)
 
-- [ ] `EmployeeActionCodes.ExpenseWrite = "Expense.Write"`, thêm vào `ValidActionsSet`.
-- [ ] `Application/Features/PhieuChis/`: `DTOs/` (danh sách, lọc, tạo/sửa, gợi ý sự cố), `Persistence/IPhieuChiStore.cs` (nhận `allowedBranchIds`), `Services/IPhieuChiService.cs` + `PhieuChiService.cs`. Mọi phương thức public có `int actorId` đầu tiên, trả `ServiceResult`.
-- [ ] Quy tắc spec 4 và 5.2: tiền nguyên > 0 (`InvoiceMoney.IsWholeVnd`), ngày chi không sau hôm nay, phòng thuộc chi nhánh, chi nhánh/phòng chưa xóa, lý do sửa/hủy bắt buộc, khóa sổ với nhân viên (tháng hiện tại và tháng trước theo giờ VN, qua `TimeProvider`; khi sửa thì xét cả ngày cũ và ngày mới), sự cố đã có phiếu → lỗi rõ ràng.
-- [ ] `MaPhieu` = `PC-{MaChiNhanh}-{yyMM}-{seq:D3}`, theo `HopDongService.GenerateMaHopDongAsync` (`HopDongService.cs:100-110`), có thử lại khi trùng.
-- [ ] Ảnh chứng từ qua `IMeterImageStorageService` (thư mục `expense-proofs`, JPG/PNG/WebP ≤ 5 MB); đổi ảnh thì xóa ảnh cũ sau khi lưu thành công; lỗi lưu DB thì xóa ảnh vừa tải lên.
-- [ ] Gợi ý sự cố theo spec 5.3: cả hai loại `CongVaoHoaDon`, cờ "Khách trả qua hóa đơn".
-- [ ] DI ở `Application/DependencyInjection.cs`. Thêm `IPhieuChiService` vào `ScopedServices` của `BranchScopeArchitectureTests.cs`.
-- [ ] Test `Application.UnitTests/PhieuChiServiceTests.cs` với `FakePhieuChiStore` (mới, trong `Fakes/`), `FakeEmployeeAccessService`, `FixedTimeProvider`, `FakeProofStorage` (`PaymentTestHarness.cs`): đủ các ca ở spec 8.
+- [x] `EmployeeActionCodes.ExpenseWrite = "Expense.Write"`, thêm vào `ValidActionsSet`.
+- [x] `Application/Features/PhieuChis/`: `DTOs/` (danh sách, lọc, tạo/sửa, gợi ý sự cố), `Persistence/IPhieuChiStore.cs` (nhận `allowedBranchIds`), `Services/IPhieuChiService.cs` + `PhieuChiService.cs`. Mọi phương thức public có `int actorId` đầu tiên, trả `ServiceResult`.
+- [x] Quy tắc spec 4 và 5.2: tiền nguyên > 0 (`InvoiceMoney.IsWholeVnd`), ngày chi không sau hôm nay, phòng thuộc chi nhánh, chi nhánh/phòng chưa xóa, lý do sửa/hủy bắt buộc, khóa sổ với nhân viên (tháng hiện tại và tháng trước theo giờ VN, qua `TimeProvider`; khi sửa thì xét cả ngày cũ và ngày mới), sự cố đã có phiếu → lỗi rõ ràng.
+- [x] `MaPhieu` = `PC-{MaChiNhanh}-{yyMM}-{seq:D3}`, theo `HopDongService.GenerateMaHopDongAsync` (`HopDongService.cs:100-110`), có thử lại khi trùng.
+- [x] Ảnh chứng từ qua `IMeterImageStorageService` (thư mục `expense-proofs`, JPG/PNG/WebP ≤ 5 MB); đổi ảnh thì xóa ảnh cũ sau khi lưu thành công; lỗi lưu DB thì xóa ảnh vừa tải lên.
+- [x] Gợi ý sự cố theo spec 5.3: cả hai loại `CongVaoHoaDon`, cờ "Khách trả qua hóa đơn".
+- [x] Thêm `IPhieuChiService` vào `ScopedServices` của `BranchScopeArchitectureTests.cs`. DI của service dời sang Task 3: môi trường Development kiểm DI lúc khởi động, đăng ký service khi chưa có store thì web không chạy.
+- [x] Test `Application.UnitTests/PhieuChiServiceTests.cs` với `FakePhieuChiStore` (mới, trong `Fakes/`), `FakeEmployeeAccessService`, `FixedTimeProvider`, `FakeProofStorage` (`PaymentTestHarness.cs`): đủ các ca ở spec 8.
 - **Kiểm:** `Application.UnitTests` toàn bộ.
 
 ## Task 3 — Infrastructure: store phiếu chi (model vừa)
 
-- [ ] `Infrastructure/Persistence/Features/PhieuChiStore.cs`: danh sách lọc (chi nhánh được phép, tháng theo ranh giới giờ VN đổi sang UTC, danh mục, từ khóa, có/không phiếu hủy), tổng tiền, lấy theo id, đếm mã theo tiền tố, lưu; gợi ý sự cố.
-- [ ] DI ở `Infrastructure/DependencyInjection.cs`.
+- [ ] `Infrastructure/Persistence/Features/PhieuChiStore.cs`: danh sách lọc (chi nhánh được phép, khoảng `[TuUtc, DenUtc)` do service tính sẵn theo ranh giới tháng giờ VN, danh mục, từ khóa, có/không phiếu hủy), tổng tiền, lấy theo id, đếm mã theo tiền tố, lưu; gợi ý sự cố.
+- [ ] DI: `IPhieuChiStore` ở `Infrastructure/DependencyInjection.cs` và `IPhieuChiService` ở `Application/DependencyInjection.cs` (dời từ Task 2).
 - [ ] `Infrastructure.IntegrationTests/Persistence/PhieuChiStoreTests.cs`: lọc chi nhánh, phiếu 23:30 ngày cuối tháng giờ VN thuộc đúng tháng, bỏ phiếu hủy, gợi ý sự cố đúng điều kiện và biến mất khi có phiếu.
 - **Kiểm:** Infrastructure test của lớp mới, theo skill `chay-test-tich-hop`.
 

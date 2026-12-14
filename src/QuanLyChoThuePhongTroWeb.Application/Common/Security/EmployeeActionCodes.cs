@@ -23,6 +23,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Common.Security
         public const string ContractSettle = "Contract.Settle";
         public const string ContractRenew = "Contract.Renew";
         public const string ReportRead = "Report.Read";
+        public const string ExpenseWrite = "Expense.Write";
 
         private static readonly FrozenSet<string> ValidActionsSet = new[]
         {
@@ -31,7 +32,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Common.Security
             InvoiceSend, InvoiceCancel, InvoiceResendEmail, InvoiceRead,
             PaymentReview, PaymentConfigurePartial,
             ContractSettle, ContractRenew,
-            ReportRead
+            ReportRead,
+            ExpenseWrite
         }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
         private static readonly FrozenSet<string> AdminOnlySet = new[]

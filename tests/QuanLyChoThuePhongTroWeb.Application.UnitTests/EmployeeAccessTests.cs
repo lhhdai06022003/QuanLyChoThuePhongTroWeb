@@ -57,6 +57,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         [InlineData(EmployeeActionCodes.ContractSettle)]
         [InlineData(EmployeeActionCodes.ContractRenew)]
         [InlineData(EmployeeActionCodes.ReportRead)]
+        [InlineData(EmployeeActionCodes.ExpenseWrite)]
         public async Task Admin_CanPerform_AllActions_AtAnyBranch(string action)
         {
             _store.Actors[1] = new EmployeeBranchActorDto
@@ -153,6 +154,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         [Theory]
         [InlineData(EmployeeActionCodes.ContractSettle)]
         [InlineData(EmployeeActionCodes.ContractRenew)]
+        [InlineData(EmployeeActionCodes.ExpenseWrite)]
         public async Task Staff_CanPerform_ContractActions_AtAssignedBranch_AndTheyAreNotAdminOnly(string action)
         {
             _store.Actors[10] = new EmployeeBranchActorDto
