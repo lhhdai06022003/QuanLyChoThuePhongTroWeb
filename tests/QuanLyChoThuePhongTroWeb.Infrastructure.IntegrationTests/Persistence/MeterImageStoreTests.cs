@@ -148,6 +148,11 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
             var lockedInvoice = await store.GetPeriodIdsWithLockedInvoiceAsync(periodIds);
             var contract9 = await store.GetRoomsWithContractInMonthAsync(roomIds, 9, 2026);
             var records9 = await store.GetPeriodRecordsAsync(roomIds, 9, 2026);
+            var earlier10 = await store.GetRoomsWithEarlierPeriodAsync(roomIds, 10, 2026);
+            var earlier11 = await store.GetRoomsWithEarlierPeriodAsync(roomIds, 11, 2026);
+            var dienNuocStore = new DienNuocStore(context);
+            var earlier11DienNuoc = await dienNuocStore.GetRoomIdsWithEarlierPeriodAsync(roomIds, 11, 2026);
+            var earlier10DienNuoc = await dienNuocStore.GetRoomIdsWithEarlierPeriodAsync(roomIds, 10, 2026);
 
             // Dữ liệu mẫu phải có cả hai phía của từng điều kiện, để phép so khớp bên dưới có ý nghĩa.
             Assert.Equal(new[] { r1.PhongTroId, r2.PhongTroId }.OrderBy(x => x), periods10.Keys.OrderBy(x => x));
@@ -155,6 +160,11 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
             Assert.Equal(new[] { r2p10.DichVuDienNuocCuaPhongId }, lockedInvoice);
             Assert.Equal(new[] { r1.PhongTroId, r2.PhongTroId }.OrderBy(x => x), contract9.OrderBy(x => x));
             Assert.Equal(new[] { r1.PhongTroId }, records9.Keys);
+            // Kỳ trước kỳ đang xét (spec chi-so-dau-ky mục 4): r1 có kỳ 9; kỳ 10 đã xóa của r4 không tính.
+            Assert.Equal(new[] { r1.PhongTroId }, earlier10);
+            Assert.Equal(new[] { r1.PhongTroId, r2.PhongTroId }.OrderBy(x => x), earlier11.OrderBy(x => x));
+            Assert.Equal(earlier10.OrderBy(x => x), earlier10DienNuoc.OrderBy(x => x));
+            Assert.Equal(earlier11.OrderBy(x => x), earlier11DienNuoc.OrderBy(x => x));
             Assert.Equal(4, images.Count);
             Assert.Equal(images.Select(i => i.AnhChiSoDongHoId).OrderBy(x => x), images.Select(i => i.AnhChiSoDongHoId));
 
@@ -165,6 +175,8 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
                 Assert.Equal(await store.HasSubsequentPeriodAsync(roomId, 10, 2026), subsequent10.Contains(roomId));
                 Assert.Equal(await store.HasSubsequentPeriodAsync(roomId, 9, 2026), subsequent9.Contains(roomId));
                 Assert.Equal(await store.HasContractInMonthAsync(roomId, 9, 2026), contract9.Contains(roomId));
+                Assert.Equal(await store.GetNearestPreviousPeriodAsync(roomId, 10, 2026) != null, earlier10.Contains(roomId));
+                Assert.Equal(await store.GetNearestPreviousPeriodAsync(roomId, 11, 2026) != null, earlier11.Contains(roomId));
                 var record = await store.GetPeriodRecordAsync(roomId, 9, 2026);
                 Assert.Equal(record?.DichVuDienNuocCuaPhongId, records9.TryGetValue(roomId, out var r) ? r.DichVuDienNuocCuaPhongId : null);
             }

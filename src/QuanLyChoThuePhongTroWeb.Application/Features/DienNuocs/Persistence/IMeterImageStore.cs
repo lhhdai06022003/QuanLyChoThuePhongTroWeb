@@ -50,6 +50,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence
         Task<IReadOnlySet<int>> GetPeriodIdsWithLockedInvoiceAsync(IReadOnlyList<int> periodRecordIds, CancellationToken cancellationToken = default);
         // Phòng mà HasContractInMonthAsync(phòng, thang, nam) trả true.
         Task<IReadOnlySet<int>> GetRoomsWithContractInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
+        // Phòng có ít nhất một kỳ chưa xóa (mọi trạng thái) trước (thang, nam); cùng điều kiện với GetNearestPreviousPeriodAsync.
+        Task<IReadOnlySet<int>> GetRoomsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
         // Như GetPeriodRecordAsync cho nhiều phòng (theo dõi thay đổi, kèm ảnh); khóa của từ điển là PhongTroId.
         Task<IReadOnlyDictionary<int, DichVuDienNuocCuaPhong>> GetPeriodRecordsAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
         Task<(decimal ChiSoDienMoi, decimal ChiSoNuocMoi)> GetNearestPreviousReadingAsync(int phongTroId, int thang, int nam, CancellationToken cancellationToken = default);

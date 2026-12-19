@@ -18,6 +18,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.DTOs
         public string? LyDoKhoa { get; set; }
         // Kỳ đã có hóa đơn chờ duyệt/đã chốt: sửa chỉ số qua hộp Điều chỉnh của hóa đơn.
         public bool SuaQuaHoaDon { get; set; }
+        // Phòng chưa có kỳ nào trước kỳ đang xem: hiện ô "Bắt đầu theo dõi từ kỳ này".
+        public bool CoTheBatDauTheoDoi { get; set; }
+        // Kỳ đang xem là kỳ bắt đầu theo dõi đã chốt (đã duyệt và không có kỳ trước).
+        public bool LaKyBatDau { get; set; }
+        // Dòng chỉ bị khóa vì kỳ trước chưa chốt: tick "Bắt đầu theo dõi" thì mở khóa được.
+        public bool KhoaViKyTruoc { get; set; }
 
         public bool CoAnhDienChinhThuc { get; set; }
         public bool CoAnhNuocChinhThuc { get; set; }

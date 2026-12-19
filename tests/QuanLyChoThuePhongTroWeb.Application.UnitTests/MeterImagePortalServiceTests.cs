@@ -1060,6 +1060,67 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             Assert.False(string.IsNullOrWhiteSpace(row.LyDoKhoa));
         }
 
+
+        [Fact]
+        public async Task GetDanhSachDienNuoc_NoEarlierPeriod_PreviousContract_LockedOnlyByPreviousPeriod_CanStartTracking()
+        {
+            var store = StoreWithRoom101();
+            store.ContractMonths.Add((101, 9, 2026));
+
+            var row = await GetRow101(store);
+
+            Assert.True(row.IsLocked);
+            Assert.True(row.KhoaViKyTruoc);
+            Assert.True(row.CoTheBatDauTheoDoi);
+            Assert.False(row.LaKyBatDau);
+            Assert.Contains("Bắt đầu theo dõi từ kỳ này", row.LyDoKhoa);
+        }
+
+        [Fact]
+        public async Task GetDanhSachDienNuoc_RoomWithEarlierPeriod_CannotStartTracking()
+        {
+            var store = StoreWithRoom101();
+            store.RoomsWithEarlierPeriod.Add(101);
+
+            var row = await GetRow101(store);
+
+            Assert.False(row.CoTheBatDauTheoDoi);
+            Assert.False(row.IsLocked);
+        }
+
+        [Fact]
+        public async Task GetDanhSachDienNuoc_ApprovedStartPeriod_NotLockedByPreviousPeriod()
+        {
+            var store = StoreWithRoom101();
+            store.ContractMonths.Add((101, 9, 2026));
+            store.CurrentMonthRecords[101] = new DichVuDienNuocCuaPhong
+            {
+                DichVuDienNuocCuaPhongId = 9, PhongTroId = 101, Thang = 10, Nam = 2026,
+                ChiSoDienCu = 2316m, ChiSoDienMoi = 2401m, ChiSoNuocCu = 412m, ChiSoNuocMoi = 418m,
+                TrangThaiGhiNhan = TrangThaiGhiNhan.DaDuyet
+            };
+
+            var row = await GetRow101(store);
+
+            Assert.False(row.IsLocked);
+            Assert.True(row.LaKyBatDau);
+            Assert.True(row.CoTheBatDauTheoDoi);
+            Assert.False(row.KhoaViKyTruoc);
+            Assert.Equal(2316m, row.ChiSoDienCu);
+        }
+
+        [Fact]
+        public async Task GetDanhSachDienNuoc_LockedByInvoice_CannotStartTracking()
+        {
+            var store = StoreWithRoom101();
+            store.LockedRooms.Add(101);
+
+            var row = await GetRow101(store);
+
+            Assert.True(row.IsLocked);
+            Assert.False(row.KhoaViKyTruoc);
+            Assert.False(row.CoTheBatDauTheoDoi);
+        }
         #endregion
     }
 }

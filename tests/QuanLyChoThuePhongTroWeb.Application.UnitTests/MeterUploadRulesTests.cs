@@ -255,5 +255,39 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             Assert.True(decision.DuocPhep);
             Assert.Null(decision.LyDo);
         }
+
+        [Fact]
+        public void Evaluate_ApprovedStartPeriod_PreviousNotApproved_Allowed()
+        {
+            var facts = new MeterUploadFacts(
+                Ky: new MeterPeriod(10, 2026),
+                UtcNow: _utcNow,
+                LaKhachThue: false,
+                CoKySau: false,
+                CoHoaDonDaQuaNhap: false,
+                KyDaDuyet: true,
+                CoHopDongThangTruoc: true,
+                KyTruocDaDuyet: false,
+                LaKyBatDau: true);
+
+            Assert.True(MeterUploadRules.Evaluate(facts).DuocPhep);
+        }
+
+        [Fact]
+        public void Evaluate_TenantOnApprovedStartPeriod_StillBlockedByRule5()
+        {
+            var facts = new MeterUploadFacts(
+                Ky: new MeterPeriod(10, 2026),
+                UtcNow: _utcNow,
+                LaKhachThue: true,
+                CoKySau: false,
+                CoHoaDonDaQuaNhap: false,
+                KyDaDuyet: true,
+                CoHopDongThangTruoc: true,
+                KyTruocDaDuyet: false,
+                LaKyBatDau: true);
+
+            Assert.Equal(MeterUploadRules.ReasonRule5PeriodApproved, MeterUploadRules.Evaluate(facts).LyDo);
+        }
     }
 }

@@ -10,7 +10,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
         bool CoHoaDonDaQuaNhap,
         bool KyDaDuyet,
         bool CoHopDongThangTruoc,
-        bool KyTruocDaDuyet);
+        bool KyTruocDaDuyet,
+        // Kỳ bắt đầu theo dõi đã chốt (không có kỳ nào trước nó): không cần kỳ trước đã chốt.
+        bool LaKyBatDau = false);
 
     public sealed record MeterUploadDecision(bool DuocPhep, string? LyDo);
 
@@ -51,7 +53,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 return new MeterUploadDecision(false, ReasonRule5PeriodApproved);
             }
 
-            if (f.CoHopDongThangTruoc && !f.KyTruocDaDuyet)
+            if (f.CoHopDongThangTruoc && !f.KyTruocDaDuyet && !f.LaKyBatDau)
             {
                 var prev = MeterPeriodPolicy.Previous(f.Ky);
                 return new MeterUploadDecision(false, FormatPreviousPeriodNotApprovedReason(prev.Thang, prev.Nam, f.Ky.Thang, f.Ky.Nam));

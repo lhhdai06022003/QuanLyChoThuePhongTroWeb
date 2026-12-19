@@ -146,6 +146,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             var coHopDongThangTruoc = await _store.HasContractInMonthAsync(request.PhongTroId, kyTruoc.Thang, kyTruoc.Nam, cancellationToken);
             var kyTruocPeriod = await _store.GetPeriodRecordAsync(request.PhongTroId, kyTruoc.Thang, kyTruoc.Nam, cancellationToken);
             var kyTruocDaDuyet = kyTruocPeriod != null && !kyTruocPeriod.IsDeleted && kyTruocPeriod.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet;
+            // Chỉ cần tra khi quy tắc kỳ trước sắp chặn một kỳ đã chốt.
+            var laKyBatDau = kyDaDuyet && coHopDongThangTruoc && !kyTruocDaDuyet &&
+                             await _store.GetNearestPreviousPeriodAsync(request.PhongTroId, request.Thang, request.Nam, cancellationToken) == null;
 
             var facts = new MeterUploadFacts(
                 Ky: kyHienTai,
@@ -155,7 +158,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 CoHoaDonDaQuaNhap: coHoaDonDaQuaNhap,
                 KyDaDuyet: kyDaDuyet,
                 CoHopDongThangTruoc: coHopDongThangTruoc,
-                KyTruocDaDuyet: kyTruocDaDuyet);
+                KyTruocDaDuyet: kyTruocDaDuyet,
+                LaKyBatDau: laKyBatDau);
 
             var decision = MeterUploadRules.Evaluate(facts);
             if (!decision.DuocPhep)
@@ -1087,6 +1091,41 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             return ServiceResult<MeterImageWorkflowResult>.Ok(resultDto, "Sửa chỉ số đã xác nhận thành công.");
         }
 
+        private const string TienToGhiChuBatDau = "[Bắt đầu theo dõi:";
+        private static readonly System.Globalization.CultureInfo VietNam = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+        private static string? KiemTraChiSoDauKy(decimal? giaTri, string loai, int phongTroId)
+        {
+            if (!giaTri.HasValue)
+            {
+                return $"Phòng {phongTroId} bắt đầu theo dõi phải nhập chỉ số {loai} đầu kỳ.";
+            }
+            if (giaTri.Value < 0)
+            {
+                return $"Chỉ số {loai} đầu kỳ phòng {phongTroId} không được âm.";
+            }
+            var bits = decimal.GetBits(giaTri.Value);
+            if (((bits[3] >> 16) & 0x7F) > 3)
+            {
+                return $"Chỉ số {loai} đầu kỳ phòng {phongTroId} không được có quá 3 chữ số thập phân.";
+            }
+            return null;
+        }
+
+        private static string GhiChuBatDauTheoDoi(decimal dien, decimal nuoc)
+            => $"{TienToGhiChuBatDau} điện {dien.ToString("#,##0.###", VietNam)}, nước {nuoc.ToString("#,##0.###", VietNam)}]";
+
+        private static string BoGhiChuBatDauTheoDoi(string note)
+        {
+            if (string.IsNullOrEmpty(note) || !note.Contains(TienToGhiChuBatDau, StringComparison.Ordinal))
+            {
+                return note;
+            }
+            var parts = note.Split("; ", StringSplitOptions.RemoveEmptyEntries)
+                .Where(p => !p.StartsWith(TienToGhiChuBatDau, StringComparison.Ordinal));
+            return string.Join("; ", parts);
+        }
+
         public async Task<ServiceResult<MeterPeriodsApprovalResult>> ApprovePeriodsAsync(ApproveMeterPeriodsRequest request, int actorUserId, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -1155,6 +1194,16 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                     if (((bitsDien[3] >> 16) & 0x7F) > 3)
                     {
                         return ServiceResult<MeterPeriodsApprovalResult>.Fail($"Chỉ số điện mới phòng {item.PhongTroId} không được có quá 3 chữ số thập phân.");
+                    }
+                }
+
+                if (item.BatDauTheoDoi)
+                {
+                    var loiDauKy = KiemTraChiSoDauKy(item.ChiSoDienDauKy, "điện", item.PhongTroId)
+                                   ?? KiemTraChiSoDauKy(item.ChiSoNuocDauKy, "nước", item.PhongTroId);
+                    if (loiDauKy != null)
+                    {
+                        return ServiceResult<MeterPeriodsApprovalResult>.Fail(loiDauKy);
                     }
                 }
 
@@ -1239,6 +1288,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 var periodsWithLockedInvoice = await _store.GetPeriodIdsWithLockedInvoiceAsync(existingPeriodIds, cancellationToken);
                 var roomsWithPreviousContract = await _store.GetRoomsWithContractInMonthAsync(distinctRoomIds, kyTruoc.Thang, kyTruoc.Nam, cancellationToken);
                 var previousPeriods = await _store.GetPeriodRecordsAsync(roomsWithPreviousContract.OrderBy(id => id).ToList(), kyTruoc.Thang, kyTruoc.Nam, cancellationToken);
+                // Phòng đã có kỳ (mọi trạng thái) trước kỳ này: không đặt kỳ bắt đầu theo dõi được (spec chi-so-dau-ky mục 3.2).
+                var roomsWithEarlierPeriod = await _store.GetRoomsWithEarlierPeriodAsync(distinctRoomIds, request.Thang, request.Nam, cancellationToken);
                 var draftPrices = new DraftPriceCache();
 
                 foreach (var item in orderedItems)
@@ -1268,8 +1319,19 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                         return ServiceResult<MeterPeriodsApprovalResult>.Fail($"Phòng {Room(item.PhongTroId)} kỳ này đã có hóa đơn đã phát hành, không thể duyệt.");
                     }
 
+                    var coKyTruocDo = roomsWithEarlierPeriod.Contains(item.PhongTroId);
+                    if (item.BatDauTheoDoi && coKyTruocDo)
+                    {
+                        await tx.RollbackAsync(cancellationToken);
+                        return ServiceResult<MeterPeriodsApprovalResult>.Fail($"Phòng {Room(item.PhongTroId)} đã có kỳ điện nước trước kỳ {request.Thang:00}/{request.Nam}, chỉ số cũ lấy theo kỳ trước, không đặt kỳ bắt đầu theo dõi được.");
+                    }
+
+                    // Kỳ bắt đầu theo dõi (người chốt tick, hoặc kỳ đã chốt mà không có kỳ nào trước nó) không cần kỳ trước đã chốt.
+                    var laKyBatDau = item.BatDauTheoDoi ||
+                                     (!coKyTruocDo && period.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet);
+
                     // Phòng có hợp đồng tháng trước thì kỳ trước phải chốt trước (giống quy tắc 6 khi tải ảnh).
-                    if (roomsWithPreviousContract.Contains(item.PhongTroId))
+                    if (!laKyBatDau && roomsWithPreviousContract.Contains(item.PhongTroId))
                     {
                         previousPeriods.TryGetValue(item.PhongTroId, out var prevPeriod);
                         if (prevPeriod == null || prevPeriod.TrangThaiGhiNhan != TrangThaiGhiNhan.DaDuyet)
@@ -1277,6 +1339,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                             await tx.RollbackAsync(cancellationToken);
                             return ServiceResult<MeterPeriodsApprovalResult>.Fail($"Phòng {Room(item.PhongTroId)}: kỳ {kyTruoc.Thang:00}/{kyTruoc.Nam} chưa được chốt, cần chốt kỳ đó trước.");
                         }
+                    }
+
+                    if (item.BatDauTheoDoi)
+                    {
+                        period.DatChiSoDauKy(item.ChiSoDienDauKy!.Value, item.ChiSoNuocDauKy!.Value);
                     }
 
                     // Xử lý Điện
@@ -1379,6 +1446,13 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                     // Tổng hợp ghi chú (không lặp lại chuỗi đã có)
                     var currentNote = period.GhiChuDuyet ?? string.Empty;
                     var newNoteParts = new List<string>();
+
+                    if (item.BatDauTheoDoi)
+                    {
+                        // Chốt lại kỳ bắt đầu với số khác: thay ghi chú cũ, không để hai mốc mâu thuẫn.
+                        currentNote = BoGhiChuBatDauTheoDoi(currentNote);
+                        newNoteParts.Add(GhiChuBatDauTheoDoi(period.ChiSoDienCu, period.ChiSoNuocCu));
+                    }
 
                     if (item.DienMode == MeterReadingSubmissionMode.Manual && !string.IsNullOrWhiteSpace(item.LyDoDienThuCong))
                     {

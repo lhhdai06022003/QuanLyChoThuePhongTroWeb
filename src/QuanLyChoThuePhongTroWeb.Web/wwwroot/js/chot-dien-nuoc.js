@@ -1,6 +1,24 @@
         $(document).ready(function () {
             let currentData = [];
             let table = null;
+            // Ô "Bắt đầu theo dõi từ kỳ này" theo phòng: { checked, dienCu, nuocCu }. Xóa khi tải lại hoặc vừa chốt.
+            let batDauState = {};
+
+            function isBatDau(item) {
+                const st = batDauState[item.phongTroId];
+                return st ? st.checked : !!item.laKyBatDau;
+            }
+
+            // Dòng chỉ bị khóa vì kỳ trước chưa chốt thì tick "Bắt đầu theo dõi" là mở được.
+            function isRowLocked(item) {
+                return item.isLocked && !(item.khoaViKyTruoc && isBatDau(item));
+            }
+
+            function oldReadings(item) {
+                const st = batDauState[item.phongTroId];
+                if (st && st.checked) return { dien: st.dienCu, nuoc: st.nuocCu };
+                return { dien: item.chiSoDienCu, nuoc: item.chiSoNuocCu };
+            }
 
             // Đọc query params (nếu có, VD click từ Dashboard qua)
             const urlParams = new URLSearchParams(window.location.search);
@@ -101,6 +119,7 @@
                     data: { chiNhanhId: chiNhanhId, thang: thang, nam: nam },
                     success: function (res) {
                         currentData = res;
+                        batDauState = {};
                         renderTable(res);
                         $('#saveActionArea').show();
                     },
@@ -152,8 +171,11 @@
                 let statusBadge = '';
                 let rowClass = '';
                 let disabledAttr = '';
+                const locked = isRowLocked(item);
+                const batDau = item.coTheBatDauTheoDoi && isBatDau(item);
+                const cu = oldReadings(item);
 
-                if (item.isLocked) {
+                if (locked) {
                     statusBadge = '<span class="status status-red"><span class="status-dot"></span>Đã khóa</span>'
                         + (item.lyDoKhoa ? `<div class="dn-lock-reason">${escapeHtml(item.lyDoKhoa)}</div>` : '')
                         + (item.suaQuaHoaDon ? `<div class="small mt-1"><a href="/QuanLyNhaTro/QuanLyHoaDon?thang=${encodeURIComponent($('#filterThang').val())}&nam=${encodeURIComponent($('#filterNam').val())}">Sửa qua hóa đơn</a></div>` : '');
@@ -168,8 +190,19 @@
                 let defaultDienMoi = (item.chiSoDienMoi === 0 && !item.isDaChot) ? item.chiSoDienCu : item.chiSoDienMoi;
                 let defaultNuocMoi = (item.chiSoNuocMoi === 0 && !item.isDaChot) ? item.chiSoNuocCu : item.chiSoNuocMoi;
 
-                let isOfficialDien = item.coAnhDienChinhThuc && (item.giaTriDienXacNhanTuAnh != null ? defaultDienMoi === item.giaTriDienXacNhanTuAnh : defaultDienMoi === item.chiSoDienCu);
-                let isOfficialNuoc = item.coAnhNuocChinhThuc && (item.giaTriNuocXacNhanTuAnh != null ? defaultNuocMoi === item.giaTriNuocXacNhanTuAnh : defaultNuocMoi === item.chiSoNuocCu);
+                // Ô tick chỉ có ở phòng chưa có kỳ nào trước kỳ đang xem.
+                const batDauHtml = item.coTheBatDauTheoDoi
+                    ? `<label class="form-check dn-bat-dau mb-0" title="Phòng chưa có kỳ điện nước nào trong hệ thống: nhập chỉ số đọc trên đồng hồ đầu kỳ vào ô cũ">
+                            <input type="checkbox" class="form-check-input dn-bat-dau-input" ${batDau ? 'checked' : ''}>
+                            <span class="form-check-label">Bắt đầu theo dõi từ kỳ này</span>
+                       </label>`
+                    : '';
+                const oldAttrs = batDau
+                    ? 'class="form-control text-center in-dien-cu dn-old-nhap" min="0" step="any"'
+                    : 'class="form-control text-center dn-old in-dien-cu" tabindex="-1" readonly';
+                const oldAttrsNuoc = batDau
+                    ? 'class="form-control text-center in-nuoc-cu dn-old-nhap" min="0" step="any"'
+                    : 'class="form-control text-center dn-old in-nuoc-cu" tabindex="-1" readonly';
 
                 let anhDienSummary = item.soAnhDien > 0 ? `${item.soAnhDien} ảnh, ${getTrangThaiAnhLabel(item.trangThaiAnhDien).toLowerCase()}` : 'Chưa có ảnh';
                 let anhNuocSummary = item.soAnhNuoc > 0 ? `${item.soAnhNuoc} ảnh, ${getTrangThaiAnhLabel(item.trangThaiAnhNuoc).toLowerCase()}` : 'Chưa có ảnh';
@@ -192,7 +225,7 @@
                     </button>
                 `;
 
-                const actionCell = item.isLocked
+                const actionCell = locked
                     ? '<span class="text-secondary">—</span>'
                     : `<button type="button" class="btn btn-sm ${item.isDaChot ? 'btn-ghost-primary' : 'btn-outline-primary'} btn-chot-phong" title="Chốt riêng phòng ${escapeHtml(item.tenPhong)}">
                             <i class="ti ti-lock-check me-1"></i>${item.isDaChot ? 'Chốt lại' : 'Chốt phòng'}
@@ -204,23 +237,23 @@
                             <input type="checkbox" class="form-check-input m-0 dn-select" aria-label="Chọn phòng ${escapeHtml(item.tenPhong)}" ${disabledAttr}>
                         </td>
                         <td data-label="STT" class="text-center align-middle dn-o-stt">${index + 1}</td>
-                        <td data-label="Phòng" class="align-middle fw-medium dn-o-phong">${escapeHtml(item.tenPhong)}</td>
+                        <td data-label="Phòng" class="align-middle fw-medium dn-o-phong"><span class="dn-ten-phong">${escapeHtml(item.tenPhong)}</span>${batDauHtml}</td>
                         <td data-label="Người đại diện" class="align-middle dn-o-nguoi">${escapeHtml(item.tenNguoiDaiDien)}</td>
                         <td data-label="Điện cũ" class="text-center align-middle diennuoc-input-td dn-o-dien-cu">
-                            <input type="number" class="form-control text-center dn-old in-dien-cu" tabindex="-1" value="${item.chiSoDienCu}" readonly>
+                            <input type="number" ${oldAttrs} value="${cu.dien}" aria-label="Chỉ số điện cũ phòng ${escapeHtml(item.tenPhong)}">
                         </td>
                         <td data-label="Điện mới" class="text-center align-middle diennuoc-input-td dn-o-dien-moi">
                             <input type="number" class="form-control text-center in-dien-moi" value="${defaultDienMoi}" min="0" ${disabledAttr}>
-                            <div class="dn-delta">${deltaText(item.chiSoDienCu, defaultDienMoi, 'kWh')}</div>
+                            <div class="dn-delta">${deltaText(cu.dien, defaultDienMoi, 'kWh')}</div>
                             <div class="dn-anomaly dn-anomaly-dien text-warning small" style="display: none;"></div>
                             <div class="invalid-feedback text-center small" style="display: none;">Mới phải ≥ cũ</div>
                         </td>
                         <td data-label="Nước cũ" class="text-center align-middle diennuoc-input-td dn-o-nuoc-cu">
-                            <input type="number" class="form-control text-center dn-old in-nuoc-cu" tabindex="-1" value="${item.chiSoNuocCu}" readonly>
+                            <input type="number" ${oldAttrsNuoc} value="${cu.nuoc}" aria-label="Chỉ số nước cũ phòng ${escapeHtml(item.tenPhong)}">
                         </td>
                         <td data-label="Nước mới" class="text-center align-middle diennuoc-input-td dn-o-nuoc-moi">
                             <input type="number" class="form-control text-center in-nuoc-moi" value="${defaultNuocMoi}" min="0" ${disabledAttr}>
-                            <div class="dn-delta">${deltaText(item.chiSoNuocCu, defaultNuocMoi, 'm³')}</div>
+                            <div class="dn-delta">${deltaText(cu.nuoc, defaultNuocMoi, 'm³')}</div>
                             <div class="dn-anomaly dn-anomaly-nuoc text-warning small" style="display: none;"></div>
                             <div class="invalid-feedback text-center small" style="display: none;">Mới phải ≥ cũ</div>
                         </td>
@@ -321,6 +354,54 @@
                 $(this).siblings('.dn-delta').text(deltaText(cu, $(this).val(), isDien ? 'kWh' : 'm³'));
             });
 
+            // ===== Bắt đầu theo dõi từ kỳ này =====
+            // Vẽ lại một dòng (đổi khóa, ô chỉ số cũ) mà giữ số mới đang gõ dở.
+            function rerenderRow($tr) {
+                const idx = $tr.data('index');
+                const item = currentData[idx];
+                if (!item) return;
+                const dienMoi = $tr.find('.in-dien-moi').val();
+                const nuocMoi = $tr.find('.in-nuoc-moi').val();
+                const selected = $tr.find('.dn-select').is(':checked');
+                const $newTr = $(renderRow(item, idx));
+                $tr.attr('class', $newTr.attr('class') || '');
+                $tr.html($newTr.html());
+                if (table) table.row($tr[0]).invalidate('dom');
+                if (!isRowLocked(item)) {
+                    $tr.find('.in-dien-moi').val(dienMoi);
+                    $tr.find('.in-nuoc-moi').val(nuocMoi);
+                    $tr.find('.dn-select').prop('checked', selected);
+                    $tr.toggleClass('dn-selected', selected);
+                }
+                $tr.find('.in-dien-moi, .in-nuoc-moi').trigger('change');
+            }
+
+            $('#tbodyDienNuoc').on('change', '.dn-bat-dau-input', function () {
+                const $tr = $(this).closest('tr');
+                const item = currentData[$tr.data('index')];
+                if (!item) return;
+                const checked = this.checked;
+                batDauState[item.phongTroId] = checked
+                    ? { checked: true, dienCu: item.chiSoDienCu, nuocCu: item.chiSoNuocCu }
+                    : { checked: false };
+                rerenderRow($tr);
+                syncSelectAll();
+                updateBar();
+                if (checked) $tr.find('.in-dien-cu').focus().select();
+            });
+
+            $('#tbodyDienNuoc').on('input change', '.dn-old-nhap', function () {
+                const $tr = $(this).closest('tr');
+                const item = currentData[$tr.data('index')];
+                const st = item ? batDauState[item.phongTroId] : null;
+                if (!st || !st.checked) return;
+                const val = parseFloat($(this).val());
+                $(this).toggleClass('is-invalid', isNaN(val) || val < 0);
+                if ($(this).hasClass('in-dien-cu')) st.dienCu = isNaN(val) ? 0 : val;
+                else st.nuocCu = isNaN(val) ? 0 : val;
+                $tr.find($(this).hasClass('in-dien-cu') ? '.in-dien-moi' : '.in-nuoc-moi').trigger('change');
+            });
+
             // ===== Chọn phòng, đếm thay đổi và thanh thao tác =====
             function allRowNodes() {
                 return table ? table.rows().nodes().to$() : $('#tbodyDienNuoc tr');
@@ -335,8 +416,13 @@
 
             function rowHasChanges($tr) {
                 const rowData = currentData[$tr.data('index')];
-                if (!rowData || rowData.isLocked) return false;
+                if (!rowData || isRowLocked(rowData)) return false;
                 const d = defaultsOf(rowData);
+                if (rowData.coTheBatDauTheoDoi && isBatDau(rowData) !== !!rowData.laKyBatDau) return true;
+                if (rowData.coTheBatDauTheoDoi && isBatDau(rowData)) {
+                    const cu = oldReadings(rowData);
+                    if (cu.dien !== rowData.chiSoDienCu || cu.nuoc !== rowData.chiSoNuocCu) return true;
+                }
                 return (parseFloat($tr.find('.in-dien-moi').val()) || 0) !== d.dien
                     || (parseFloat($tr.find('.in-nuoc-moi').val()) || 0) !== d.nuoc;
             }
@@ -443,6 +529,7 @@
                             if (!updatedItem || idx === -1) return;
 
                             currentData[idx] = updatedItem;
+                            delete batDauState[phongTroId];
 
                             // Hàng đang bị DataTables ẩn do tìm kiếm không nằm trong DOM nên lấy qua danh sách node của bảng
                             const $tr = allRowNodes().filter(function () { return $(this).data('index') === idx; });
@@ -478,6 +565,7 @@
                     return;
                 }
 
+                batDauState = {};
                 renderTable(currentData);
                 hideStickyBar();
             });
@@ -488,11 +576,13 @@
                 const $input = $(this);
                 const $tr = $input.closest('tr');
                 const rowData = currentData[$tr.data('index')];
-                if (!rowData || rowData.isLocked) return;
+                if (!rowData || isRowLocked(rowData)) return;
                 const isDien = $input.hasClass('in-dien-moi');
                 const $box = $tr.find(isDien ? '.dn-anomaly-dien' : '.dn-anomaly-nuoc');
                 const timerKey = rowData.phongTroId + (isDien ? 'd' : 'n');
                 clearTimeout(anomalyTimers[timerKey]);
+                // Kiểm bất thường của server tính theo chỉ số cũ đã lưu, không theo chỉ số đầu kỳ đang nhập: bỏ qua ở kỳ bắt đầu.
+                if (rowData.coTheBatDauTheoDoi && isBatDau(rowData)) { $box.hide().text(''); return; }
 
                 const raw = $input.val();
                 if (raw === '' || isNaN(parseFloat(raw))) { $box.hide().text(''); return; }
@@ -553,12 +643,24 @@
                     if (index === undefined) return;
 
                     const rowData = currentData[index];
-                    if (rowData.isLocked) return;
+                    if (isRowLocked(rowData)) return;
+                    const batDau = rowData.coTheBatDauTheoDoi && isBatDau(rowData);
 
                     const dienCu = parseFloat($tr.find('.in-dien-cu').val()) || 0;
                     const dienMoi = parseFloat($tr.find('.in-dien-moi').val()) || 0;
                     const nuocCu = parseFloat($tr.find('.in-nuoc-cu').val()) || 0;
                     const nuocMoi = parseFloat($tr.find('.in-nuoc-moi').val()) || 0;
+
+                    if (batDau) {
+                        const rawDienCu = $tr.find('.in-dien-cu').val();
+                        const rawNuocCu = $tr.find('.in-nuoc-cu').val();
+                        if (rawDienCu === '' || rawNuocCu === '' || dienCu < 0 || nuocCu < 0) {
+                            Swal.fire({ icon: 'error', title: 'Thiếu chỉ số đầu kỳ', text: `Phòng ${rowData.tenPhong}: bắt đầu theo dõi thì phải nhập chỉ số điện và nước đầu kỳ, không âm.` });
+                            $tr.find(rawDienCu === '' || dienCu < 0 ? '.in-dien-cu' : '.in-nuoc-cu').addClass('is-invalid').focus();
+                            ok = false;
+                            return false;
+                        }
+                    }
 
                     if (dienMoi < 0 || nuocMoi < 0) {
                         Swal.fire({ icon: 'error', title: 'Chỉ số không hợp lệ', text: `Phòng ${rowData.tenPhong}: Chỉ số điện/nước mới không được âm.` });
@@ -594,6 +696,7 @@
                         chiSoNuocMoi: nuocMoi,
                         isOfficialDien: isOfficialDien,
                         isOfficialNuoc: isOfficialNuoc,
+                        batDauTheoDoi: batDau,
                         tenPhong: rowData.tenPhong
                     });
                 });
@@ -626,6 +729,10 @@
 
                 const roomsNeedingReason = items.filter(i => !i.isOfficialDien || !i.isOfficialNuoc);
                 const hasManual = roomsNeedingReason.length > 0;
+                const startRooms = items.filter(i => i.batDauTheoDoi);
+                const startNoteHtml = startRooms.length > 0
+                    ? `<div class="alert alert-info text-start small mb-3">Bắt đầu theo dõi từ kỳ này: ${escapeHtml(startRooms.map(r => r.tenPhong).join(', '))}. Chỉ số cũ lấy theo số đầu kỳ bạn đã nhập, các tháng trước coi như đã tính ngoài hệ thống.</div>`
+                    : '';
 
                 let title = single ? `Chốt phòng ${escapeHtml(names[0])}?` : `Chốt ${items.length} phòng?`;
                 let confirmText = single ? 'Chốt phòng' : 'Chốt nhóm';
@@ -640,9 +747,14 @@
                 };
 
                 if (!hasManual) {
-                    swalConfig.text = single
+                    const plainText = single
                         ? `Chốt chỉ số điện và nước tháng ${thang}/${nam} của phòng ${names[0]}. Các phòng khác không bị ảnh hưởng.`
                         : `Chốt chỉ số tháng ${thang}/${nam} cho: ${names.join(', ')}. Nếu một phòng không hợp lệ, cả nhóm sẽ không được chốt.`;
+                    if (startNoteHtml) {
+                        swalConfig.html = startNoteHtml + `<div>${escapeHtml(plainText)}</div>`;
+                    } else {
+                        swalConfig.text = plainText;
+                    }
                 } else {
                     const defaultReason = 'Nhân viên ghi số trực tiếp tại phòng';
                     const manualRoomNames = roomsNeedingReason.map(r => r.tenPhong).join(', ');
@@ -650,7 +762,7 @@
                         ? `Phòng <strong>${escapeHtml(names[0])}</strong> có chỉ số điều chỉnh nhập tay.`
                         : `Có <strong>${roomsNeedingReason.length}/${items.length}</strong> phòng có chỉ số nhập tay (${escapeHtml(manualRoomNames)}).`;
 
-                    swalConfig.html = `
+                    swalConfig.html = startNoteHtml + `
                         <div class="text-secondary mb-3 small">
                             ${hintHtml} Vui lòng xác nhận lý do ghi nhận:
                         </div>
@@ -724,7 +836,10 @@
                         chiSoNuocCu: item.chiSoNuocCu,
                         chiSoNuocMoi: item.chiSoNuocMoi,
                         lyDoNhapThuCongDien: item.isOfficialDien ? null : reason,
-                        lyDoNhapThuCongNuoc: item.isOfficialNuoc ? null : reason
+                        lyDoNhapThuCongNuoc: item.isOfficialNuoc ? null : reason,
+                        batDauTheoDoi: item.batDauTheoDoi,
+                        chiSoDienDauKy: item.batDauTheoDoi ? item.chiSoDienCu : null,
+                        chiSoNuocDauKy: item.batDauTheoDoi ? item.chiSoNuocCu : null
                     }));
 
                     setChotBusy(true);
@@ -759,7 +874,7 @@
 
                 const $rows = allRowNodes().filter(function () {
                     const rowData = currentData[$(this).data('index')];
-                    if (!rowData || rowData.isLocked) return false;
+                    if (!rowData || isRowLocked(rowData)) return false;
                     if (rowHasChanges($(this))) return true;
                     if (rowData.isDaChot) return false;
                     return !!(rowData.coAnhDienChinhThuc || rowData.coAnhNuocChinhThuc);
