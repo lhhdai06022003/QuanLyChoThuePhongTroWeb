@@ -17,6 +17,12 @@ $(document).ready(function () {
         window.ThongBaoHub.attach(connection);
 
         connection.on("NhanThongBao", function (thongBao) {
+            // Cập nhật lại danh sách thông báo
+            loadThongBaos();
+
+            // Đang Đi ghi số / Duyệt ảnh: popup che nút chính và đóng mất hộp hỏi lại (SweetAlert2 chỉ giữ một hộp), nên chỉ vào chuông.
+            if (document.body.classList.contains('dn-dang-che-do')) return;
+
             // Hiển thị popup toast
             Swal.fire({
                 toast: true,
@@ -36,9 +42,6 @@ $(document).ready(function () {
                     toast.addEventListener('mouseleave', Swal.resumeTimer)
                 }
             });
-
-            // Cập nhật lại danh sách thông báo
-            loadThongBaos();
         });
 
         connection.start().catch(function (err) {

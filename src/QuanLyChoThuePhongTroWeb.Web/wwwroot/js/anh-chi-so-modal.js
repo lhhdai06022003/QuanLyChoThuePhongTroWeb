@@ -41,7 +41,8 @@
             }
         }
 
-        window.openAnhChiSoModal = function (phongTroId, thang, nam, tenPhong) {
+        // anhId (không bắt buộc): mở thẳng tới ảnh đó.
+        window.openAnhChiSoModal = function (phongTroId, thang, nam, tenPhong, anhId) {
             currentPhongTroId = phongTroId;
             currentThang = thang;
             currentNam = nam;
@@ -51,7 +52,7 @@
             $('#modalAnhChiSo').modal('show');
 
             initViewer();
-            loadModalData();
+            loadModalData(anhId);
         };
 
         function loadModalData(selectImageId) {

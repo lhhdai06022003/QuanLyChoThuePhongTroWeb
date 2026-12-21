@@ -1,0 +1,66 @@
+@* Duyệt ảnh đồng hồ lần lượt. Không dùng lớp fade để nút Quay lại đóng được ngay. *@
+<div class="modal" id="modalDuyetAnh" tabindex="-1" data-bs-focus="false" data-bs-keyboard="false" data-bs-backdrop="static" aria-labelledby="duyetAnhViTri" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content">
+            <div class="dn-cd-dau">
+                <div class="dn-cd-giua">
+                    <div class="dn-cd-vi-tri" id="duyetAnhViTri">Duyệt ảnh</div>
+                    <h3 class="mb-0 text-truncate" id="duyetAnhTieuDe"></h3>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost-secondary" id="btnDuyetAnhDong" aria-label="Đóng, về bảng" title="Đóng, về bảng">
+                    <i class="ti ti-x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body dn-cd-than" id="duyetAnhThan">
+                <div class="da-dang-tai d-none" id="duyetAnhDangTai" role="status">
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang tải ảnh
+                </div>
+
+                <div class="da-loi-tai d-none" id="duyetAnhLoiTai" role="alert">
+                    <p class="mb-2" id="duyetAnhLoiTaiChu"></p>
+                    <button type="button" class="btn btn-outline-primary" id="btnDuyetAnhThuLai">Thử lại</button>
+                </div>
+
+                <div class="da-luoi d-none" id="duyetAnhNoiDung">
+                    <div class="da-anh">
+                        <div class="meter-viewer-container">
+                            <div class="meter-viewer-toolbar">
+                                <button type="button" class="btn btn-icon btn-dark" id="duyetAnhPhongTo" aria-label="Phóng to" title="Phóng to"><i class="ti ti-zoom-in" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-icon btn-dark" id="duyetAnhThuNho" aria-label="Thu nhỏ" title="Thu nhỏ"><i class="ti ti-zoom-out" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-icon btn-dark" id="duyetAnhXoay" aria-label="Xoay 90°" title="Xoay 90°"><i class="ti ti-rotate-clockwise" aria-hidden="true"></i></button>
+                                <button type="button" class="btn btn-icon btn-dark" id="duyetAnhDatLai" aria-label="Đặt lại kích thước" title="Đặt lại kích thước"><i class="ti ti-arrows-maximize" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="meter-viewer-stage" id="duyetAnhStage">
+                                <img alt="Ảnh đồng hồ" class="meter-viewer-img" id="duyetAnhImg" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="da-so">
+                        <div class="da-nguon text-secondary" id="duyetAnhNguon"></div>
+                        <div class="da-cu">Số cũ <strong id="duyetAnhSoCu"></strong></div>
+                        <div id="duyetAnhKhung"></div>
+                        <div class="da-phu">
+                            <button type="button" class="btn btn-outline-secondary d-none" id="btnDuyetAnhKhac"></button>
+                            <button type="button" class="btn btn-outline-secondary" id="btnDuyetAnhChiTiet" title="Đổi đồng hồ, quay vòng, đọc lại ảnh">Mở chi tiết</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dn-cd-tong-ket d-none" id="duyetAnhTongKet">
+                    <i class="ti ti-circle-check dn-cd-tong-ket-icon" aria-hidden="true"></i>
+                    <h3 class="mb-0" id="duyetAnhTongKetChu" tabindex="-1"></h3>
+                    <p class="text-secondary mb-0 d-none" id="duyetAnhTongKetPhu"></p>
+                </div>
+            </div>
+
+            <div class="dn-cd-chan">
+                <button type="button" class="btn btn-outline-secondary" id="btnDuyetAnhBoQua">Bỏ qua</button>
+                <button type="button" class="btn btn-primary dn-cd-nut-chinh" id="btnDuyetAnhDung">Đúng, ảnh kế tiếp</button>
+                <button type="button" class="btn btn-primary dn-cd-nut-chinh d-none" id="btnDuyetAnhVeBang">Về bảng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/dien-nuoc-duyet-anh.js" asp-append-version="true" defer></script>

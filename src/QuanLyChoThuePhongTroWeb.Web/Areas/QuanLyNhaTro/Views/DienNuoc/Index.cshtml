@@ -1,25 +1,30 @@
+@using System.Security.Claims
 @inject TimeProvider TimeProvider
 @{
     ViewData["Title"] = "Chỉ số điện nước";
     // Kỳ mặc định theo giờ Việt Nam (máy chủ có thể chạy UTC).
     var homNayVn = TimeProvider.GetUtcNow().UtcDateTime.AddHours(7);
+    var nguoiDungId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/diennuoc.css" asp-append-version="true" />
 }
 
-<div class="page-body dn-page">
+<div class="page-body dn-page" id="dnTrang" data-nguoi-dung-id="@nguoiDungId">
     <div class="container-xl">
         <div class="page-header d-print-none mb-3">
-            <div class="row align-items-center">
+            <div class="row align-items-center g-2">
                 <div class="col">
                     <div class="page-pretitle">Chốt kỳ hàng tháng</div>
                     <h2 class="page-title">Chỉ số điện nước</h2>
                 </div>
-                <div class="col-auto ms-auto" id="saveActionArea" style="display: none;">
-                    <button type="button" class="btn btn-primary" id="btnSaveData" title="Chốt mọi phòng đã có chỉ số mới. Phòng chưa nhập sẽ được bỏ qua.">
-                        <i class="ti ti-checks me-1"></i> Chốt tất cả
+                <div class="col-12 col-md-auto dn-che-do">
+                    <button type="button" class="btn btn-outline-secondary d-none" id="btnDuyetAnh">
+                        <i class="ti ti-photo-check me-1" aria-hidden="true"></i><span id="btnDuyetAnhChu">Duyệt ảnh</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary d-none" id="btnDiGhi">
+                        <i class="ti ti-walk me-1" aria-hidden="true"></i>Đi ghi số
                     </button>
                 </div>
             </div>
@@ -43,71 +48,84 @@
                             }
                         </select>
                     </div>
-                    <div class="col-6 col-md-4">
-                        <label for="filterThang" class="form-label required">Tháng</label>
-                        <select id="filterThang" class="form-select">
-                            @for (int i = 1; i <= 12; i++)
-                            {
-                                if (i == homNayVn.Month)
+                    <div class="col-12 col-md-7">
+                        <label for="filterThang" class="form-label required">Kỳ ghi số</label>
+                        <div class="dn-ky-control">
+                            <button type="button" class="btn btn-outline-secondary dn-ky-btn" id="btnKyTruoc" aria-label="Lùi một tháng" title="Lùi một tháng">
+                                <i class="ti ti-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <select id="filterThang" class="form-select dn-ky-thang" aria-label="Tháng">
+                                @for (int i = 1; i <= 12; i++)
                                 {
-                                    <option value="@i" selected>Tháng @i</option>
+                                    if (i == homNayVn.Month)
+                                    {
+                                        <option value="@i" selected>Tháng @i</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@i">Tháng @i</option>
+                                    }
                                 }
-                                else
-                                {
-                                    <option value="@i">Tháng @i</option>
-                                }
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-md-3">
-                        <label for="filterNam" class="form-label required">Năm</label>
-                        <input type="number" id="filterNam" class="form-control" value="@homNayVn.Year" min="2000">
+                            </select>
+                            <input type="number" id="filterNam" class="form-control dn-ky-nam" value="@homNayVn.Year" min="2000" aria-label="Năm" />
+                            <button type="button" class="btn btn-outline-secondary dn-ky-btn" id="btnKySau" aria-label="Tiến một tháng" title="Tiến một tháng">
+                                <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div id="dnSummary" class="dn-summary" style="display: none;">
+            <div id="dnSummary" class="dn-summary d-none">
                 <div class="d-flex align-items-center justify-content-between gap-3">
                     <span id="dnSummaryText">Đã chốt 0/0 phòng</span>
                     <div class="progress progress-sm flex-grow-1 dn-progress">
-                        <div class="progress-bar" id="dnSummaryBar" style="width: 0%" role="progressbar" aria-label="Tiến độ chốt chỉ số"></div>
+                        <div class="progress-bar" id="dnSummaryBar" role="progressbar" aria-label="Tiến độ chốt chỉ số"></div>
                     </div>
+                </div>
+            </div>
+
+            <div id="dnHuongDanKy" class="dn-huong-dan d-none" role="status" aria-live="polite"></div>
+
+            <div id="dnThongBaoNhap" class="dn-thong-bao-nhap d-none" role="status" aria-live="polite"></div>
+
+            <div id="dnToolbar" class="dn-toolbar d-none">
+                <div id="dnLoc" class="dn-loc" role="group" aria-label="Lọc phòng theo trạng thái">
+                    <button type="button" class="btn btn-sm dn-loc-btn active" data-loc="tat-ca" aria-pressed="true">Tất cả <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="chua-ghi" aria-pressed="false">Chưa ghi <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="cho-duyet-anh" aria-pressed="false">Chờ duyệt ảnh <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="cho-chot" aria-pressed="false">Chờ chốt <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="bat-thuong" aria-pressed="false">Bất thường <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="da-chot" aria-pressed="false">Đã chốt <span class="dn-loc-dem">0</span></button>
+                    <button type="button" class="btn btn-sm dn-loc-btn d-none" data-loc="da-khoa" aria-pressed="false">Đã khóa <span class="dn-loc-dem">0</span></button>
+                </div>
+                <div class="dn-tim-wrap">
+                    <input type="search" id="dnTim" class="form-control form-control-sm" placeholder="Tìm phòng hoặc người thuê..." aria-label="Tìm phòng hoặc người thuê" />
                 </div>
             </div>
 
             <div id="emptyState" class="empty py-5">
-                <div class="empty-icon"><i class="ti ti-building"></i></div>
+                <div class="empty-icon"><i class="ti ti-building" aria-hidden="true"></i></div>
                 <p class="empty-title">Chọn chi nhánh để bắt đầu</p>
                 <p class="empty-subtitle text-secondary">Danh sách phòng đang thuê và chỉ số kỳ trước sẽ hiện ở đây.</p>
             </div>
 
-            <div id="tableContainer" style="display: none;">
+            <div id="tableContainer" class="d-none">
                 <div class="table-responsive">
-                    <table class="table card-table table-vcenter text-nowrap w-100 dn-table ts-bang-the" id="dienNuocTable">
+                    <table class="table card-table table-vcenter w-100 dn-table ts-bang-the" id="dienNuocTable">
                         <thead>
                             <tr>
-                                <th class="text-center dn-col-check">
-                                    <input type="checkbox" class="form-check-input m-0" id="dnSelectAll" aria-label="Chọn tất cả phòng chưa khóa">
-                                </th>
-                                <th class="text-center" width="4%">STT</th>
-                                <th>Phòng</th>
-                                <th>Người đại diện</th>
-                                <th class="text-center dn-col-dien" width="11%"><i class="ti ti-bolt me-1"></i>Điện cũ</th>
-                                <th class="text-center dn-col-dien" width="13%"><i class="ti ti-bolt me-1"></i>Điện mới</th>
-                                <th class="text-center dn-col-nuoc" width="11%"><i class="ti ti-droplet me-1"></i>Nước cũ</th>
-                                <th class="text-center dn-col-nuoc" width="13%"><i class="ti ti-droplet me-1"></i>Nước mới</th>
-                                <th class="text-center" width="13%">Ảnh đồng hồ</th>
-                                <th class="text-center" width="10%">Trạng thái</th>
-                                <th class="text-center dn-col-action">Thao tác</th>
+                                <th class="dn-col-phong">Phòng</th>
+                                <th class="dn-col-dien"><i class="ti ti-bolt me-1" aria-hidden="true"></i>Điện (cũ → mới)</th>
+                                <th class="dn-col-nuoc"><i class="ti ti-droplet me-1" aria-hidden="true"></i>Nước (cũ → mới)</th>
+                                <th class="dn-col-trang-thai">Trạng thái</th>
                             </tr>
                         </thead>
-                        <tbody id="tbodyDienNuoc">
-                        </tbody>
+                        <tbody id="tbodyDienNuoc"></tbody>
                     </table>
                 </div>
                 <div class="card-footer text-secondary small">
-                    Nhập chỉ số mới rồi bấm <kbd>Enter</kbd> hoặc <kbd>↑</kbd> <kbd>↓</kbd> để chuyển phòng, <kbd>←</kbd> <kbd>→</kbd> để đổi giữa điện và nước.
-                    Bấm <strong>Chốt phòng</strong> ở từng dòng, hoặc đánh dấu nhiều phòng rồi chốt cùng lúc.
+                    Bấm <kbd>Enter</kbd> để chuyển điện → nước → phòng kế tiếp, <kbd>↑</kbd> <kbd>↓</kbd> để đổi phòng cùng cột, <kbd>←</kbd> <kbd>→</kbd> để đổi giữa điện và nước.
                 </div>
             </div>
         </div>
@@ -124,16 +142,21 @@
             </div>
         </div>
         <div class="d-flex gap-2 flex-shrink-0 dn-bar-actions">
-            <button type="button" class="btn btn-ghost-secondary" id="btnCancelChanges">Bỏ thay đổi</button>
-            <button type="button" class="btn btn-primary" id="btnSaveDataSticky">
-                <i class="ti ti-lock-check me-1"></i><span id="dnBarSaveLabel">Chốt</span>
+            <button type="button" class="btn btn-ghost-secondary" id="btnBoThayDoi">Bỏ thay đổi</button>
+            <button type="button" class="btn btn-primary" id="btnChotTatCa">
+                <i class="ti ti-lock-check me-1" aria-hidden="true"></i><span id="dnBarSaveLabel">Chốt</span>
             </button>
         </div>
     </div>
 </div>
 
 <partial name="_AnhChiSoModal" />
+<partial name="_DiGhiSo" />
+<partial name="_DuyetAnh" />
 
 @section Scripts {
+    <script src="~/js/dien-nuoc-trang-thai.js" asp-append-version="true"></script>
+    <script src="~/js/dien-nuoc-kho.js" asp-append-version="true"></script>
+    <script src="~/js/dien-nuoc-dung-chung.js" asp-append-version="true"></script>
     <script src="~/js/chot-dien-nuoc.js" asp-append-version="true"></script>
 }
