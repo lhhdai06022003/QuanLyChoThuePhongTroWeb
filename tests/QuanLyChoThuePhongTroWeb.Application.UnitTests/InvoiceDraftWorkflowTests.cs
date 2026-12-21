@@ -656,7 +656,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             var res2 = await service.CreateDraftsAsync(req, actorId: 1);
             Assert.True(res2.Success);
             var invReplacement = issuanceStore.AddedInvoices.Single();
-            var dienLine = invReplacement.ChiTietHoaDonDichVus.First(x => x.TenDichVu.StartsWith("Điện"));
+            var dienLine = invReplacement.ChiTietHoaDonDichVus.First(x => x.TenDichVu.StartsWith("Tiền điện"));
             Assert.Equal(80m, dienLine.SoLuong);
             Assert.Equal(280000m, dienLine.TongTien);
         }
@@ -683,8 +683,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             // Phòng + điện theo chỉ số + nước theo chỉ số + đổ rác, không có dòng dịch vụ điện/nước cố định
             Assert.Equal(4, lines.Count);
-            Assert.Single(lines, x => x.TenDichVu.StartsWith("Điện"));
-            Assert.Single(lines, x => x.TenDichVu.StartsWith("Nước"));
+            Assert.Single(lines, x => x.TenDichVu.StartsWith("Tiền điện"));
+            Assert.Single(lines, x => x.TenDichVu.StartsWith("Tiền nước"));
             Assert.DoesNotContain(lines, x => x.DichVuId == 900);
             Assert.Contains(lines, x => x.DichVuId == 901);
             Assert.Equal(3000000m + 175000m + 150000m + 50000m, issuanceStore.AddedInvoices.Single().TongTien);

@@ -286,7 +286,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
 
                 try
                 {
-                    var dienData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoDienMoi, meterPeriod.ChiSoDienCu, meterPeriod.DonGiaDien, "Điện", tienPhongData.SoNgayO, daysInMonth);
+                    var dienData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoDienMoi, meterPeriod.ChiSoDienCu, meterPeriod.DonGiaDien, "Tiền điện", tienPhongData.SoNgayO, daysInMonth);
                     if (dienData.SoTien > 0)
                     {
                         chiTietList.Add(new ChiTietHoaDon
@@ -300,7 +300,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                         tongTien += dienData.SoTien;
                     }
 
-                    var nuocData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoNuocMoi, meterPeriod.ChiSoNuocCu, meterPeriod.DonGiaNuoc, "Nước", tienPhongData.SoNgayO, daysInMonth);
+                    var nuocData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoNuocMoi, meterPeriod.ChiSoNuocCu, meterPeriod.DonGiaNuoc, "Tiền nước", tienPhongData.SoNgayO, daysInMonth);
                     if (nuocData.SoTien > 0)
                     {
                         chiTietList.Add(new ChiTietHoaDon

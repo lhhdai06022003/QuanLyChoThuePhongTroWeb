@@ -138,8 +138,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                         previewItem.DaChotDienNuoc = true;
                         try
                         {
-                            var dienData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoDienMoi, dienNuoc.ChiSoDienCu, dienNuoc.DonGiaDien, "Điện", previewItem.SoNgayO, daysInMonth);
-                            var nuocData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoNuocMoi, dienNuoc.ChiSoNuocCu, dienNuoc.DonGiaNuoc, "Nước", previewItem.SoNgayO, daysInMonth);
+                            var dienData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoDienMoi, dienNuoc.ChiSoDienCu, dienNuoc.DonGiaDien, "Tiền điện", previewItem.SoNgayO, daysInMonth);
+                            var nuocData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoNuocMoi, dienNuoc.ChiSoNuocCu, dienNuoc.DonGiaNuoc, "Tiền nước", previewItem.SoNgayO, daysInMonth);
                             previewItem.TongTienDuKien += dienData.SoTien + nuocData.SoTien;
                         }
                         catch (InvalidOperationException)
