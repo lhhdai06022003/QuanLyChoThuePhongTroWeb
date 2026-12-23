@@ -3911,5 +3911,230 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         }
 
         #endregion
+
+        #region Chỉ số đầu kỳ (bắt đầu theo dõi), docs/features/chi-so-dau-ky
+
+        private void SetupRoom1ForReview()
+        {
+            _store.RoomBranches[1] = 10;
+            _access.Permissions.Add((2, 10, EmployeeActionCodes.MeterReview));
+        }
+
+        private static ApproveMeterPeriodsRequest StartTrackingRequest(bool batDau, decimal? dienDauKy, decimal? nuocDauKy, decimal dienMoi = 2401m, decimal nuocMoi = 418m) => new()
+        {
+            Thang = 10,
+            Nam = 2026,
+            DanhSachPhong = new List<ApproveMeterPeriodItem>
+            {
+                new()
+                {
+                    PhongTroId = 1,
+                    DienMode = MeterReadingSubmissionMode.Manual,
+                    ChiSoDienMoiThuCong = dienMoi,
+                    LyDoDienThuCong = "Ghi trực tiếp",
+                    NuocMode = MeterReadingSubmissionMode.Manual,
+                    ChiSoNuocMoiThuCong = nuocMoi,
+                    LyDoNuocThuCong = "Ghi trực tiếp",
+                    BatDauTheoDoi = batDau,
+                    ChiSoDienDauKy = dienDauKy,
+                    ChiSoNuocDauKy = nuocDauKy
+                }
+            }
+        };
+
+        [Fact]
+        public async Task ApprovePeriods_StartTracking_NoEarlierPeriod_PreviousContract_ApprovesWithStartReadings()
+        {
+            SetupRoom1ForReview();
+            _store.ContractMonths.Add((1, 9, 2026));
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2316m, 412m), 2);
+
+            Assert.True(result.Success, result.Message);
+            var period = Assert.Single(_store.Periods.Values, p => p.Thang == 10 && p.Nam == 2026);
+            Assert.Equal(TrangThaiGhiNhan.DaDuyet, period.TrangThaiGhiNhan);
+            Assert.Equal((2316m, 2401m), (period.ChiSoDienCu, period.ChiSoDienMoi));
+            Assert.Equal((412m, 418m), (period.ChiSoNuocCu, period.ChiSoNuocMoi));
+            Assert.Contains("[Bắt đầu theo dõi: điện 2.316, nước 412]", period.GhiChuDuyet);
+            Assert.Contains("[Điện thủ công: Ghi trực tiếp]", period.GhiChuDuyet);
+            Assert.True(_uow.CurrentTransaction.Committed);
+            var item = Assert.Single(result.Data!.Items);
+            Assert.Equal(2316m, item.ChiSoDienCu);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_NotTicked_NoEarlierPeriod_PreviousContract_StillBlocked()
+        {
+            SetupRoom1ForReview();
+            _store.ContractMonths.Add((1, 9, 2026));
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(false, null, null, 85m, 6m), 2);
+
+            Assert.False(result.Success);
+            Assert.Contains("kỳ 09/2026 chưa được chốt", result.Message);
+            Assert.True(_uow.CurrentTransaction.RolledBack);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_StartTracking_RoomHasEarlierDraftPeriod_RejectsWholeBatch()
+        {
+            SetupRoom1ForReview();
+            _store.Periods[50] = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 50, PhongTroId = 1, Thang = 8, Nam = 2026, TrangThaiGhiNhan = TrangThaiGhiNhan.Nhap };
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2316m, 412m), 2);
+
+            Assert.False(result.Success);
+            Assert.Contains("đã có kỳ điện nước trước kỳ 10/2026", result.Message);
+            Assert.True(_uow.CurrentTransaction.RolledBack);
+            Assert.DoesNotContain(_store.Periods.Values, p => p.Thang == 10 && p.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_StartTracking_EarlierPeriodSoftDeleted_IsIgnored()
+        {
+            SetupRoom1ForReview();
+            _store.Periods[50] = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 50, PhongTroId = 1, Thang = 8, Nam = 2026, IsDeleted = true };
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2316m, 412m), 2);
+
+            Assert.True(result.Success, result.Message);
+        }
+
+        [Theory]
+        [InlineData(null, 412.0, "phải nhập chỉ số điện đầu kỳ")]
+        [InlineData(2316.0, null, "phải nhập chỉ số nước đầu kỳ")]
+        [InlineData(-1.0, 412.0, "điện đầu kỳ phòng 1 không được âm")]
+        [InlineData(2316.0, -0.5, "nước đầu kỳ phòng 1 không được âm")]
+        [InlineData(2316.0001, 412.0, "quá 3 chữ số thập phân")]
+        public async Task ApprovePeriods_StartTracking_InvalidStartReadings_Rejected(double? dien, double? nuoc, string expected)
+        {
+            SetupRoom1ForReview();
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, (decimal?)dien, (decimal?)nuoc), 2);
+
+            Assert.False(result.Success);
+            Assert.Contains(expected, result.Message);
+            Assert.Empty(_store.Periods);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_StartTracking_NewBelowStartReading_Rejected()
+        {
+            SetupRoom1ForReview();
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2316m, 412m, dienMoi: 2300m), 2);
+
+            Assert.False(result.Success);
+            Assert.Contains("chỉ số điện mới không được nhỏ hơn chỉ số điện cũ", result.Message);
+            Assert.True(_uow.CurrentTransaction.RolledBack);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_NotTicked_StartReadingsAreIgnored()
+        {
+            SetupRoom1ForReview();
+            var period = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 1, PhongTroId = 1, Thang = 10, Nam = 2026, ChiSoDienCu = 100m, ChiSoNuocCu = 50m };
+            _store.Periods[1] = period;
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(false, 5m, 5m, 160m, 65m), 2);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal((100m, 50m), (period.ChiSoDienCu, period.ChiSoNuocCu));
+            Assert.DoesNotContain("Bắt đầu theo dõi", period.GhiChuDuyet ?? string.Empty);
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_ReapproveStartPeriod_WithoutTick_IsNotBlockedByPreviousPeriod_AndKeepsStartReadings()
+        {
+            SetupRoom1ForReview();
+            _store.ContractMonths.Add((1, 9, 2026));
+            var period = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 1, PhongTroId = 1, Thang = 10, Nam = 2026, ChiSoDienCu = 2316m, ChiSoDienMoi = 2401m, ChiSoNuocCu = 412m, ChiSoNuocMoi = 418m };
+            period.GuiDuyet();
+            period.Duyet(2, "[Bắt đầu theo dõi: điện 2.316, nước 412]");
+            _store.Periods[1] = period;
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(false, null, null, 2410m, 420m), 2);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal((2316m, 2410m), (period.ChiSoDienCu, period.ChiSoDienMoi));
+            Assert.Equal((412m, 420m), (period.ChiSoNuocCu, period.ChiSoNuocMoi));
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_ReapproveStartPeriod_WithNewStartReadings_ReplacesNote()
+        {
+            SetupRoom1ForReview();
+            var period = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 1, PhongTroId = 1, Thang = 10, Nam = 2026, ChiSoDienCu = 2316m, ChiSoDienMoi = 2401m, ChiSoNuocCu = 412m, ChiSoNuocMoi = 418m };
+            period.GuiDuyet();
+            period.Duyet(2, "[Bắt đầu theo dõi: điện 2.316, nước 412]; [Điện thủ công: Ghi trực tiếp]");
+            _store.Periods[1] = period;
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2300m, 410.5m), 2);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal((2300m, 410.5m), (period.ChiSoDienCu, period.ChiSoNuocCu));
+            Assert.Contains("[Bắt đầu theo dõi: điện 2.300, nước 410,5]", period.GhiChuDuyet);
+            Assert.DoesNotContain("điện 2.316", period.GhiChuDuyet);
+            Assert.Equal(1, CountOccurrences(period.GhiChuDuyet!, "[Bắt đầu theo dõi:"));
+        }
+
+        private static int CountOccurrences(string text, string part)
+        {
+            var count = 0;
+            for (var i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal))
+            {
+                count++;
+            }
+            return count;
+        }
+
+        [Fact]
+        public async Task ApprovePeriods_StartTracking_RecalculatesLinkedDraftInvoiceFromStartReading()
+        {
+            SetupRoom1ForReview();
+            var period = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 1, PhongTroId = 1, Thang = 10, Nam = 2026, DonGiaDien = 3800m, DonGiaNuoc = 18000m };
+            _store.Periods[1] = period;
+            var draft = new HoaDon
+            {
+                HoaDonId = 7,
+                DichVuDienNuocCuaPhongId = 1,
+                Thang = 10,
+                Nam = 2026,
+                TrangThaiPhatHanh = TrangThaiPhatHanhHoaDon.Nhap,
+                ChiTietHoaDonDichVus = new List<ChiTietHoaDon>
+                {
+                    new() { ChiTietHoaDonId = 1, TenDichVu = "Tiền điện", DonGia = 3800m },
+                    new() { ChiTietHoaDonId = 2, TenDichVu = "Tiền nước", DonGia = 18000m }
+                }
+            };
+            _hoaDonStore.Invoices.Add(draft);
+
+            var result = await _service.ApprovePeriodsAsync(StartTrackingRequest(true, 2316m, 412m), 2);
+
+            Assert.True(result.Success, result.Message);
+            // Tính từ chỉ số đầu kỳ: 2401 − 2316 = 85 kWh, 418 − 412 = 6 m³ (không phải 2401 kWh tính từ 0).
+            var dien = draft.ChiTietHoaDonDichVus.First(c => c.TenDichVu.Contains("điện", StringComparison.OrdinalIgnoreCase));
+            var nuoc = draft.ChiTietHoaDonDichVus.First(c => c.TenDichVu.Contains("nước", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal((85m, 85m * 3800m), (dien.SoLuong, dien.TongTien));
+            Assert.Equal((6m, 6m * 18000m), (nuoc.SoLuong, nuoc.TongTien));
+        }
+
+        [Fact]
+        public async Task Upload_Staff_ApprovedStartPeriod_PreviousContract_Allowed()
+        {
+            _store.RoomBranches[1] = 10;
+            _access.Permissions.Add((2, 10, EmployeeActionCodes.MeterUpload));
+            _store.ContractMonths.Add((1, 9, 2026));
+            var period = new DichVuDienNuocCuaPhong { DichVuDienNuocCuaPhongId = 5, PhongTroId = 1, Thang = 10, Nam = 2026, ChiSoDienCu = 2316m, ChiSoDienMoi = 2401m };
+            period.GuiDuyet();
+            period.Duyet(2);
+            _store.Periods[5] = period;
+
+            var result = await _service.UploadImageAsync(CreateValidRequest(), 2);
+
+            Assert.True(result.Success, result.Message);
+        }
+
+        #endregion
     }
 }

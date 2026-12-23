@@ -30,5 +30,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.DTOs
 
         public string? LyDoNhapThuCongDien { get; set; }
         public string? LyDoNhapThuCongNuoc { get; set; }
+
+        // Ô "Bắt đầu theo dõi từ kỳ này": chỉ số đầu kỳ đọc trên đồng hồ thay cho chỉ số cũ lấy từ kỳ trước.
+        public bool BatDauTheoDoi { get; set; }
+        public decimal? ChiSoDienDauKy { get; set; }
+        public decimal? ChiSoNuocDauKy { get; set; }
     }
 }

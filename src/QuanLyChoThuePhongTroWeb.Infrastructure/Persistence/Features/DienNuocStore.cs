@@ -121,6 +121,21 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return new HashSet<int>(list);
         }
 
+        public async Task<ISet<int>> GetRoomIdsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+        {
+            if (roomIds.Count == 0) return new HashSet<int>();
+
+            var list = await _context.DichVuDienNuocCuaPhongs
+                .AsNoTracking()
+                .Where(d => roomIds.Contains(d.PhongTroId) && !d.IsDeleted &&
+                            (d.Nam < nam || (d.Nam == nam && d.Thang < thang)))
+                .Select(d => d.PhongTroId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            return new HashSet<int>(list);
+        }
+
         public async Task<(decimal ChiSoDienMoi, decimal ChiSoNuocMoi)> GetNearestPreviousReadingAsync(int phongTroId, int thang, int nam, CancellationToken cancellationToken = default)
         {
             var record = await _context.DichVuDienNuocCuaPhongs

@@ -1,0 +1,100 @@
+@* Đi ghi số: khung toàn màn hình, mỗi lần một phòng. Không dùng lớp fade để nút Quay lại đóng được ngay. *@
+@{
+    var dongHo = new[]
+    {
+        (Loai: "dien", Ten: "Điện", Thuong: "điện", Icon: "ti-bolt", Dv: "kWh"),
+        (Loai: "nuoc", Ten: "Nước", Thuong: "nước", Icon: "ti-droplet", Dv: "m³")
+    };
+}
+<div class="modal" id="modalDiGhi" tabindex="-1" data-bs-focus="false" data-bs-keyboard="false" data-bs-backdrop="static" aria-labelledby="dgViTri" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content">
+            <div class="dn-cd-dau">
+                <button type="button" class="btn btn-icon btn-ghost-secondary" id="btnDgLui" aria-label="Phòng trước" title="Phòng trước">
+                    <i class="ti ti-chevron-left" aria-hidden="true"></i>
+                </button>
+                <div class="dn-cd-giua">
+                    <div class="dn-cd-vi-tri" id="dgViTri">Đi ghi số</div>
+                    <select class="form-select" id="dgChonPhong" aria-label="Chọn nhanh phòng"></select>
+                </div>
+                <button type="button" class="btn btn-icon btn-ghost-secondary" id="btnDgTien" aria-label="Phòng sau" title="Phòng sau">
+                    <i class="ti ti-chevron-right" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-icon btn-ghost-secondary" id="btnDgDong" aria-label="Đóng, về bảng" title="Đóng, về bảng">
+                    <i class="ti ti-x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body dn-cd-than" id="dgThan">
+                <div class="dg-khung">
+                    <div class="dg-thong-bao" id="dgThongBao" role="status" aria-live="polite"></div>
+
+                    <div id="dgPhong">
+                        <div class="dg-phong-dau">
+                            <div class="dg-phong-ten">
+                                <h3 class="mb-0" id="dgTenPhong"></h3>
+                                <div class="text-secondary" id="dgNguoiThue"></div>
+                            </div>
+                            <span class="badge" id="dgTrangThai"></span>
+                        </div>
+                        <div class="dg-ly-do-khoa d-none" id="dgLyDoKhoa"></div>
+                        <label class="form-check dg-bat-dau d-none" id="dgOBatDau">
+                            <input type="checkbox" class="form-check-input" id="dgBatDau">
+                            <span class="form-check-label" id="dgBatDauChu">Nhập số đầu kỳ để bắt đầu</span>
+                        </label>
+
+                        @foreach (var d in dongHo)
+                        {
+                            <section class="dg-dong-ho dg-dong-ho-@d.Loai" data-loai="@d.Loai" aria-label="Đồng hồ @d.Thuong">
+                                <div class="dg-dh-dau">
+                                    <span class="dg-dh-ten"><i class="ti @d.Icon" aria-hidden="true"></i> @d.Ten</span>
+                                    <span class="dg-o-cu text-secondary">Số cũ <strong class="dg-so-cu"></strong></span>
+                                </div>
+                                <div class="dg-dau-ky d-none">
+                                    <label class="form-label" for="dgCu_@d.Loai">Số đầu kỳ</label>
+                                    <input type="number" inputmode="decimal" min="0" step="any" placeholder="Đầu kỳ" class="form-control dg-in-cu" id="dgCu_@d.Loai" data-loai="@d.Loai" autocomplete="off">
+                                </div>
+                                <label class="form-label dg-nhan-moi d-none" for="dgMoi_@d.Loai">Số trên đồng hồ (@d.Dv)</label>
+                                <div class="dg-nhap">
+                                    <input type="number" inputmode="decimal" min="0" step="any" placeholder="Số mới trên đồng hồ" class="form-control dg-in-moi" id="dgMoi_@d.Loai" data-loai="@d.Loai" autocomplete="off">
+                                    <div class="dg-so-chu d-none"></div>
+                                    <button type="button" class="btn btn-icon btn-outline-secondary dg-chup" aria-label="Chụp ảnh đồng hồ @d.Thuong" title="Chụp ảnh đồng hồ @d.Thuong">
+                                        <i class="ti ti-camera" aria-hidden="true"></i>
+                                    </button>
+                                    <input type="file" class="d-none dg-file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true">
+                                </div>
+                                <div class="dg-muc-dung"></div>
+                                <button type="button" class="btn btn-sm btn-ghost-secondary dg-dung-so-cu d-none" tabindex="-1"></button>
+                                <div class="dg-canh-bao d-none"></div>
+                                <div class="dg-goi-y d-none"></div>
+                                <div class="dg-anh d-none">
+                                    <div class="dg-anh-dau">
+                                        <div class="dg-anh-chu" role="status"></div>
+                                        <button type="button" class="btn btn-sm btn-ghost-secondary dg-chup-lai d-none" title="Chụp lại ảnh khác">Chụp lại</button>
+                                    </div>
+                                    <button type="button" class="btn btn-outline-secondary w-100 dg-tai-lai d-none">Tải lại ảnh</button>
+                                    <div class="dg-khung-anh d-none"></div>
+                                </div>
+                            </section>
+                        }
+                        <div class="dg-ly-do-anh text-secondary d-none" id="dgLyDoAnh"></div>
+                        <div class="alert alert-danger mb-0 d-none" id="dgLoi" role="alert"></div>
+                    </div>
+
+                    <div class="dn-cd-tong-ket d-none" id="dgTongKet">
+                        <i class="ti ti-circle-check dn-cd-tong-ket-icon" aria-hidden="true"></i>
+                        <h3 class="mb-0" id="dgTongKetChu" tabindex="-1"></h3>
+                        <p class="text-secondary mb-0 d-none" id="dgTongKetKhoa"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dn-cd-chan">
+                <button type="button" class="btn btn-outline-secondary d-none" id="btnDgPhu"></button>
+                <button type="button" class="btn btn-primary dn-cd-nut-chinh" id="btnDgChinh"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="~/js/dien-nuoc-di-ghi.js" asp-append-version="true" defer></script>

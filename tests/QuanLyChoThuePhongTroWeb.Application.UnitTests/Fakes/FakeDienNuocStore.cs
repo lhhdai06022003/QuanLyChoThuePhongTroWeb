@@ -40,6 +40,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public Task<ISet<int>> GetRoomIdsLockedByLaterPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
             => Task.FromResult<ISet<int>>(new HashSet<int>(LaterPeriodLockedRooms));
 
+        // Phòng có kỳ trước kỳ đang xem; phòng có bản ghi tháng trước cũng tính là có kỳ trước.
+        public HashSet<int> RoomsWithEarlierPeriod { get; } = new();
+
+        public Task<ISet<int>> GetRoomIdsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+            => Task.FromResult<ISet<int>>(roomIds.Where(id => RoomsWithEarlierPeriod.Contains(id) || PreviousMonthRecords.ContainsKey(id)).ToHashSet());
+
         public Task<ISet<int>> GetRoomIdsWithContractInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
         {
             var set = new HashSet<int>();

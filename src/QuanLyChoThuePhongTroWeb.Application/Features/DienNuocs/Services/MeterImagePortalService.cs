@@ -194,6 +194,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             var coHopDongThangTruoc = await _meterImageStore.HasContractInMonthAsync(phongTroId, kyTruoc.Thang, kyTruoc.Nam, ct);
             var kyTruocPeriod = await _meterImageStore.GetPeriodRecordAsync(phongTroId, kyTruoc.Thang, kyTruoc.Nam, ct);
             var kyTruocDaDuyet = kyTruocPeriod != null && !kyTruocPeriod.IsDeleted && kyTruocPeriod.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet;
+            var laKyBatDau = kyDaDuyet && coHopDongThangTruoc && !kyTruocDaDuyet &&
+                             await _meterImageStore.GetNearestPreviousPeriodAsync(phongTroId, thang, nam, ct) == null;
 
             var facts = new MeterUploadFacts(
                 Ky: ky,
@@ -203,7 +205,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 CoHoaDonDaQuaNhap: coHoaDonDaQuaNhap,
                 KyDaDuyet: kyDaDuyet,
                 CoHopDongThangTruoc: coHopDongThangTruoc,
-                KyTruocDaDuyet: kyTruocDaDuyet);
+                KyTruocDaDuyet: kyTruocDaDuyet,
+                LaKyBatDau: laKyBatDau);
 
             var uploadDecision = MeterUploadRules.Evaluate(facts);
             var canUploadStaff = await _employeeAccessService.CanPerformAsync(actorUserId, room.ChiNhanhId, EmployeeActionCodes.MeterUpload, ct);

@@ -360,6 +360,22 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return periods.ToDictionary(p => p.PhongTroId);
         }
 
+        public async Task<IReadOnlySet<int>> GetRoomsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+        {
+            if (roomIds.Count == 0) return new HashSet<int>();
+
+            var ids = roomIds.Distinct().ToArray();
+            var rooms = await _context.DichVuDienNuocCuaPhongs
+                .AsNoTracking()
+                .Where(d => ids.Contains(d.PhongTroId) && !d.IsDeleted &&
+                            (d.Nam < nam || (d.Nam == nam && d.Thang < thang)))
+                .Select(d => d.PhongTroId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            return rooms.ToHashSet();
+        }
+
         public async Task<(decimal ChiSoDienMoi, decimal ChiSoNuocMoi)> GetNearestPreviousReadingAsync(int phongTroId, int thang, int nam, CancellationToken cancellationToken = default)
         {
             var record = await _context.DichVuDienNuocCuaPhongs

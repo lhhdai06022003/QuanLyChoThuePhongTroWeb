@@ -177,6 +177,23 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
                 Key(r);
             }
 
+            // Kỳ bắt đầu theo dõi: đã duyệt không có kỳ trước; nháp không có kỳ trước; đã duyệt có kỳ cũ hơn.
+            var startApproved = await seeder.RoomAsync(branch, "KG");
+            await seeder.ContractAsync(startApproved, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, startApproved, Thang, Nam, TrangThaiGhiNhan.DaDuyet, 2316, 2401, 412, 418);
+            var startDraft = await seeder.RoomAsync(branch, "KH");
+            await seeder.ContractAsync(startDraft, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, startDraft, Thang, Nam, TrangThaiGhiNhan.Nhap);
+            var olderPeriod = await seeder.RoomAsync(branch, "KI");
+            await seeder.ContractAsync(olderPeriod, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, olderPeriod, 8, 2026, TrangThaiGhiNhan.Nhap);
+            await PeriodAsync(db, olderPeriod, Thang, Nam, TrangThaiGhiNhan.DaDuyet);
+            foreach (var r in new[] { startApproved, startDraft, olderPeriod })
+            {
+                Key(r);
+            }
+            Key(startApproved, 11, 2026);
+
             // Phòng đã xóa, phòng không tồn tại, khóa trùng.
             var deletedRoom = await seeder.RoomAsync(branch, "BX");
             deletedRoom.IsDeleted = true;
@@ -471,6 +488,32 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
             var roomF = await seeder.RoomAsync(branch, "KF");
             await seeder.ContractAsync(roomF, tenant, Utc(2026, 1, 1), Utc(2026, 8, 31));
             Assert.False((await store.GetRoomContextAsync(roomF.PhongTroId, Thang, Nam, 3))!.KyTruocChuaChot);
+
+            // Kỳ bắt đầu theo dõi đã chốt (không có kỳ nào trước nó): không cần kỳ trước (spec chi-so-dau-ky mục 4).
+            var roomG = await seeder.RoomAsync(branch, "KG");
+            await seeder.ContractAsync(roomG, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, roomG, Thang, Nam, TrangThaiGhiNhan.DaDuyet, 2316, 2401, 412, 418);
+            Assert.False((await store.GetRoomContextAsync(roomG.PhongTroId, Thang, Nam, 3))!.KyTruocChuaChot);
+
+            // Kỳ sớm nhất mới là nháp (ví dụ khách vừa gửi ảnh): vẫn chặn cho tới khi người chốt duyệt.
+            var roomH = await seeder.RoomAsync(branch, "KH");
+            await seeder.ContractAsync(roomH, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, roomH, Thang, Nam, TrangThaiGhiNhan.Nhap);
+            Assert.True((await store.GetRoomContextAsync(roomH.PhongTroId, Thang, Nam, 3))!.KyTruocChuaChot);
+
+            // Kỳ đã duyệt nhưng có kỳ cũ hơn (tháng 8, nháp) và kỳ trước còn thiếu: không phải kỳ bắt đầu, vẫn chặn.
+            var roomI = await seeder.RoomAsync(branch, "KI");
+            await seeder.ContractAsync(roomI, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, roomI, 8, 2026, TrangThaiGhiNhan.Nhap);
+            await PeriodAsync(db, roomI, Thang, Nam, TrangThaiGhiNhan.DaDuyet);
+            Assert.True((await store.GetRoomContextAsync(roomI.PhongTroId, Thang, Nam, 3))!.KyTruocChuaChot);
+
+            // Kỳ cũ hơn đã xóa mềm không tính: kỳ đã duyệt vẫn là kỳ bắt đầu.
+            var roomJ = await seeder.RoomAsync(branch, "KJ");
+            await seeder.ContractAsync(roomJ, tenant, Utc(2026, 1, 1), null);
+            await PeriodAsync(db, roomJ, 8, 2026, TrangThaiGhiNhan.DaDuyet, deleted: true);
+            await PeriodAsync(db, roomJ, Thang, Nam, TrangThaiGhiNhan.DaDuyet);
+            Assert.False((await store.GetRoomContextAsync(roomJ.PhongTroId, Thang, Nam, 3))!.KyTruocChuaChot);
 
             await tx.RollbackAsync();
         }

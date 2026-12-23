@@ -85,6 +85,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.DTOs
         public decimal? ChiSoNuocMoiThuCong { get; set; }
         public string? LyDoDienThuCong { get; set; }
         public string? LyDoNuocThuCong { get; set; }
+        // Kỳ bắt đầu theo dõi: phòng chưa có kỳ nào trước kỳ này; chỉ số cũ lấy theo hai số dưới, không lấy từ kỳ trước.
+        public bool BatDauTheoDoi { get; set; }
+        public decimal? ChiSoDienDauKy { get; set; }
+        public decimal? ChiSoNuocDauKy { get; set; }
     }
 
     public class ApproveMeterPeriodsRequest

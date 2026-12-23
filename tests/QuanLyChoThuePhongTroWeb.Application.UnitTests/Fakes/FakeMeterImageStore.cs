@@ -180,6 +180,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
             return Task.FromResult<IReadOnlySet<int>>(periodRecordIds.Where(NonDraftInvoicePeriodIds.Contains).ToHashSet());
         }
 
+        public Task<IReadOnlySet<int>> GetRoomsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+        {
+            var set = roomIds.Where(id => Periods.Values.Any(p => p.PhongTroId == id && !p.IsDeleted &&
+                                                                 (p.Nam < nam || (p.Nam == nam && p.Thang < thang))))
+                .ToHashSet();
+            return Task.FromResult<IReadOnlySet<int>>(set);
+        }
+
         public Task<IReadOnlySet<int>> GetRoomsWithContractInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
         {
             ContractInMonthBatchCalls++;

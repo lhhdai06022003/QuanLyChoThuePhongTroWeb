@@ -111,7 +111,13 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                                h.ThoiDiemBatDau < prevEndExclusiveUtc &&
                                (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc.Value >= prevStartUtc), ct);
             var previousChuaChot = false;
-            if (hadPreviousContract)
+            // Kỳ bắt đầu theo dõi đã chốt (không có kỳ nào trước nó) không cần kỳ trước đã chốt (spec chi-so-dau-ky mục 4).
+            var laKyBatDau = period?.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet &&
+                             !await _context.DichVuDienNuocCuaPhongs
+                                 .AsNoTracking()
+                                 .AnyAsync(p => p.PhongTroId == phongTroId && !p.IsDeleted &&
+                                                (p.Nam < nam || (p.Nam == nam && p.Thang < thang)), ct);
+            if (hadPreviousContract && !laKyBatDau)
             {
                 var previousStatus = await _context.DichVuDienNuocCuaPhongs
                     .AsNoTracking()
@@ -306,7 +312,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 var hadPreviousContract = contractsByRoom[key.PhongTroId]
                     .Any(h => h.ThoiDiemBatDau < prevEndExclusiveUtc && (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc.Value >= prevStartUtc));
                 var previousChuaChot = false;
-                if (hadPreviousContract)
+                var laKyBatDau = period?.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet &&
+                                 !roomPeriods.Any(p => p.Nam < key.Nam || (p.Nam == key.Nam && p.Thang < key.Thang));
+                if (hadPreviousContract && !laKyBatDau)
                 {
                     var previousPeriod = roomPeriods.FirstOrDefault(p => p.Thang == previous.Thang && p.Nam == previous.Nam);
                     previousChuaChot = previousPeriod?.TrangThaiGhiNhan != TrangThaiGhiNhan.DaDuyet;

@@ -73,6 +73,41 @@ namespace QuanLyChoThuePhongTroWeb.Domain.UnitTests
         }
 
         [Fact]
+        public void DatChiSoDauKy_SetsBothOldReadings_KeepsNewReadings()
+        {
+            var record = new DichVuDienNuocCuaPhong { ChiSoDienCu = 0m, ChiSoDienMoi = 0m, ChiSoNuocCu = 0m, ChiSoNuocMoi = 0m };
+
+            record.DatChiSoDauKy(2316m, 412.5m);
+
+            Assert.Equal((2316m, 0m), (record.ChiSoDienCu, record.ChiSoDienMoi));
+            Assert.Equal((412.5m, 0m), (record.ChiSoNuocCu, record.ChiSoNuocMoi));
+            Assert.NotNull(record.NgayCapNhat);
+        }
+
+        [Fact]
+        public void DatChiSoDauKy_RefusesNegative_AndKeepsOldValues()
+        {
+            var record = new DichVuDienNuocCuaPhong { ChiSoDienCu = 10m, ChiSoNuocCu = 5m };
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => record.DatChiSoDauKy(-1m, 0m));
+            Assert.Throws<ArgumentOutOfRangeException>(() => record.DatChiSoDauKy(0m, -0.001m));
+            Assert.Equal((10m, 5m), (record.ChiSoDienCu, record.ChiSoNuocCu));
+        }
+
+        [Fact]
+        public void DatChiSoDauKy_ThenCapNhatChiSo_RefusesNewBelowStartReading()
+        {
+            var record = new DichVuDienNuocCuaPhong();
+            record.DatChiSoDauKy(2316m, 412m);
+
+            Assert.Throws<InvalidOperationException>(() => record.CapNhatChiSo(2315m, 420m));
+            record.CapNhatChiSo(2401m, 418m);
+
+            Assert.Equal((2316m, 2401m), (record.ChiSoDienCu, record.ChiSoDienMoi));
+            Assert.Equal((412m, 418m), (record.ChiSoNuocCu, record.ChiSoNuocMoi));
+        }
+
+        [Fact]
         public void DatLaiMocDongHo_Dien_SetsBaselineAndNewReading_KeepsWater()
         {
             var record = new DichVuDienNuocCuaPhong

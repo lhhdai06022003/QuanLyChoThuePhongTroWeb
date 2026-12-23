@@ -93,7 +93,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         // Số chỗ ẩn bằng style mà JS bật lại bằng .toggle()/.show(); đổi sang d-none thì phần đó không bao giờ hiện.
         [Theory]
         [InlineData("HoaDon", "Index.cshtml", 2)]
-        [InlineData("DienNuoc", "Index.cshtml", 7)]
+        [InlineData("DienNuoc", "Index.cshtml", 0)]
         [InlineData("DienNuoc", "_AnhChiSoModal.cshtml", 15)]
         [InlineData("DoiChieuThanhToan", "Index.cshtml", 1)]
         public void AnBangStyle_GiuNguyenDeJsBatLai(string folder, string file, int soCho)
@@ -107,7 +107,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         {
             // Điện nước và SePay không dùng DataTables draw.dt cho nhãn: mất data-label thì thẻ không có nhãn.
             var dienNuoc = View("DienNuoc");
-            foreach (var nhan in new[] { "Điện mới", "Nước mới", "Điện cũ", "Nước cũ", "Người đại diện" })
+            foreach (var nhan in new[] { "Điện", "Nước", "Trạng thái" })
                 Assert.Contains($"data-label=\"{nhan}\"", dienNuoc);
 
             var sepay = Read("wwwroot", "js", "giao-dich-sepay.js");

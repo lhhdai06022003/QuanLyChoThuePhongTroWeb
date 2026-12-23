@@ -130,6 +130,25 @@ namespace QuanLyChoThuePhongTroWeb.Domain.Entities
             NgayCapNhat = DateTime.UtcNow;
         }
 
+        // Kỳ bắt đầu theo dõi: chỉ số cũ là số đọc trên đồng hồ đầu kỳ, không lấy từ kỳ trước.
+        // Chỉ số mới được kiểm "mới ≥ cũ" khi gọi CapNhatChiSo ngay sau đó.
+        public void DatChiSoDauKy(decimal chiSoDienDauKy, decimal chiSoNuocDauKy)
+        {
+            if (chiSoDienDauKy < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(chiSoDienDauKy), "Chỉ số điện đầu kỳ không được âm.");
+            }
+
+            if (chiSoNuocDauKy < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(chiSoNuocDauKy), "Chỉ số nước đầu kỳ không được âm.");
+            }
+
+            ChiSoDienCu = chiSoDienDauKy;
+            ChiSoNuocCu = chiSoNuocDauKy;
+            NgayCapNhat = DateTime.UtcNow;
+        }
+
         // Đổi đồng hồ hoặc quay vòng: chỉ đặt lại mốc (Cũ) và số hiện tại (Mới) của một loại đồng hồ, giữ nguyên loại còn lại.
         public void DatLaiMocDongHo(LoaiDongHo loai, decimal moc, decimal moi)
         {

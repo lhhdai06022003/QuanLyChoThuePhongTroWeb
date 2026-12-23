@@ -181,6 +181,9 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             using (var scope = _factory.Services.CreateScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                // Kỳ test cố định 10/2026 nên hợp đồng phải cố định theo, không tính từ ngày chạy.
+                var contract = await db.HopDongs.FirstAsync(h => h.HopDongId == w.ContractA);
+                contract.ThoiDiemBatDau = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
                 db.DichVuDienNuocCuaPhongs.Add(new DichVuDienNuocCuaPhong
                 {
                     PhongTroId = w.RoomA, Thang = 10, Nam = 2026,

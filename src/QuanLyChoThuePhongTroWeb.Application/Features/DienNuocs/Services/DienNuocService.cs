@@ -74,6 +74,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 ? await _store.GetRoomIdsLockedByLaterPeriodAsync(phongTroIds, thang, nam)
                 : new HashSet<int>();
             var phongCoHopDongThangTruoc = await _store.GetRoomIdsWithContractInMonthAsync(phongTroIds, prevThang, prevNam);
+            var phongCoKyTruocDo = await _store.GetRoomIdsWithEarlierPeriodAsync(phongTroIds, thang, nam);
 
             var result = new List<DienNuocPhongRes>();
 
@@ -84,6 +85,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 // Đánh dấu khóa sẵn mọi phòng mà ApprovePeriodsAsync sẽ từ chối, để màn chốt
                 // không gửi chúng lên và làm rollback cả lô.
                 string? lyDoKhoa = null;
+                bool khoaViKyTruoc = false;
+                bool chuaCoKyTruoc = !phongCoKyTruocDo.Contains(phongTroId);
+                currentRecords.TryGetValue(phongTroId, out var kyHienTai);
+                // Kỳ bắt đầu theo dõi đã chốt: không có kỳ trước nên không cần kỳ trước đã chốt (spec chi-so-dau-ky mục 4).
+                bool laKyBatDau = chuaCoKyTruoc && kyHienTai?.TrangThaiGhiNhan == TrangThaiGhiNhan.DaDuyet;
                 // Kỳ sau đã chốt thì hộp Điều chỉnh của hóa đơn cũng bị khóa: chỉ báo lý do chung, không gợi ý sửa qua hóa đơn.
                 bool suaQuaHoaDon = phongSuaQuaHoaDon.Contains(phongTroId) && !phongKySauDaChot.Contains(phongTroId);
                 if (suaQuaHoaDon)
@@ -94,12 +100,17 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 {
                     lyDoKhoa = "Kỳ sau đã chốt hoặc kỳ này đã có hóa đơn phát hành.";
                 }
-                else if (phongCoHopDongThangTruoc.Contains(phongTroId) &&
+                else if (!laKyBatDau && phongCoHopDongThangTruoc.Contains(phongTroId) &&
                          (!prevRecords.TryGetValue(phongTroId, out var kyTruoc) || kyTruoc.TrangThaiGhiNhan != TrangThaiGhiNhan.DaDuyet))
                 {
-                    lyDoKhoa = $"Kỳ {prevThang:00}/{prevNam} chưa được chốt, cần chốt kỳ đó trước.";
+                    khoaViKyTruoc = true;
+                    lyDoKhoa = chuaCoKyTruoc
+                        ? $"Kỳ {prevThang:00}/{prevNam} chưa được chốt. Phòng chưa có kỳ nào trong hệ thống: tick \"Bắt đầu theo dõi từ kỳ này\" và nhập chỉ số đầu kỳ, hoặc chốt kỳ trước."
+                        : $"Kỳ {prevThang:00}/{prevNam} chưa được chốt, cần chốt kỳ đó trước.";
                 }
                 bool isLocked = lyDoKhoa != null;
+                // Chỉ hiện ô tick khi phòng chưa có kỳ trước và dòng không bị khóa vì lý do khác.
+                bool coTheBatDauTheoDoi = chuaCoKyTruoc && (!isLocked || khoaViKyTruoc);
 
                 if (currentRecords.TryGetValue(phongTroId, out var currentRecord))
                 {
@@ -134,6 +145,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                         IsLocked = isLocked,
                         LyDoKhoa = lyDoKhoa,
                         SuaQuaHoaDon = suaQuaHoaDon,
+                        CoTheBatDauTheoDoi = coTheBatDauTheoDoi,
+                        LaKyBatDau = laKyBatDau,
+                        KhoaViKyTruoc = khoaViKyTruoc,
                         SoAnhDien = dienImages.Count,
                         SoAnhNuoc = nuocImages.Count,
                         TrangThaiAnhDien = representativeDien != null ? (QuanLyChoThuePhongTroWeb.Application.Common.Enums.AppTrangThaiAnhChiSo)representativeDien.TrangThaiXuLy : null,
@@ -170,6 +184,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                         IsLocked = isLocked,
                         LyDoKhoa = lyDoKhoa,
                         SuaQuaHoaDon = suaQuaHoaDon,
+                        CoTheBatDauTheoDoi = coTheBatDauTheoDoi,
+                        LaKyBatDau = false,
+                        KhoaViKyTruoc = khoaViKyTruoc,
                         SoAnhDien = 0,
                         SoAnhNuoc = 0,
                         TrangThaiAnhDien = null,
@@ -235,7 +252,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                     ChiSoDienMoiThuCong = req.DienMode == MeterReadingSubmissionMode.Manual ? req.ChiSoDienMoi : null,
                     ChiSoNuocMoiThuCong = req.NuocMode == MeterReadingSubmissionMode.Manual ? req.ChiSoNuocMoi : null,
                     LyDoDienThuCong = req.DienMode == MeterReadingSubmissionMode.Manual ? req.LyDoNhapThuCongDien : null,
-                    LyDoNuocThuCong = req.NuocMode == MeterReadingSubmissionMode.Manual ? req.LyDoNhapThuCongNuoc : null
+                    LyDoNuocThuCong = req.NuocMode == MeterReadingSubmissionMode.Manual ? req.LyDoNhapThuCongNuoc : null,
+                    BatDauTheoDoi = req.BatDauTheoDoi,
+                    ChiSoDienDauKy = req.BatDauTheoDoi ? req.ChiSoDienDauKy : null,
+                    ChiSoNuocDauKy = req.BatDauTheoDoi ? req.ChiSoNuocDauKy : null
                 }).ToList()
             };
 
