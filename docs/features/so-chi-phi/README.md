@@ -1,16 +1,22 @@
 # Sổ chi phí và lợi nhuận
 
-Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình sau triển khai Azure" trong [README danh mục](../README.md)). Mục tiêu: chủ trọ biết **lãi thật** của từng tháng, từng chi nhánh. Hiện app chỉ biết tiền thu vào, không ghi được tiền chi ra (trả tiền điện nước cho nhà cung cấp, sửa chữa, lương, thuế...).
+Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình sau triển khai Azure" trong [README danh mục](../README.md)). Mục tiêu: chủ trọ biết **lãi thật** của từng tháng, từng chi nhánh. Hệ thống ghi phiếu chi cho điện nước, sửa chữa, lương, thuế và các khoản vận hành khác; lợi nhuận bằng thực thu trừ chi phí.
 
 | Tài liệu | Trạng thái |
 | --- | --- |
 | [spec.md](spec.md) | v2, người dùng đã duyệt 13/12/2026 (chốt 4 câu ở mục 9 theo đề xuất) |
-| [plan.md](plan.md) | 8 task, viết 13/12/2026; xong Task 1 (`0f87f7a`), Task 2 (`996b492`). Task 3–8 giao Thuận (14/12/2026) |
-| Code | Task 1: entity, migration `AddPhieuChi`. Task 2: quyền `Expense.Write`, `PhieuChiService` |
+| [plan.md](plan.md) | 8 task; mã Task 1–7 đã có trên nhánh, phần kiểm thử DB và trình duyệt còn chờ môi trường test |
+| Code | Entity, migration, service/store, màn Phiếu chi, tab Lợi nhuận và Excel, KPI Dashboard, tool AI cho Admin |
 
 - **Nhánh:** `feature/so-chi-phi` (từ `master` = `d3ee3e6`).
 - **Schema:** có, thêm một bảng mới `phieu_chi` và một migration mới. Không đổi bảng cũ.
 - **Phạm vi:** cổng quản lý. Không đụng cổng khách thuê và cổng khách vãng lai.
+
+## Trạng thái kiểm chứng 23/12/2026
+
+- Build solution thành công; Domain 148/148, Application 2942/2942, test đọc file Excel 5/5 đạt. `node --check` cho ba file JS mới/sửa và `git diff --check` đều đạt.
+- Test Web và PostgreSQL đã viết nhưng chưa chạy được: máy không có `QLCTPT_TEST_CONNECTION_STRING`, Docker daemon không hoạt động. Chỉ chạy trên database có tên kết thúc `_test` hoặc `_integration_test`; tuyệt đối không trỏ test vào DB thật.
+- Chưa thử giao diện sáng/tối/375px bằng trình duyệt vì Web và DB test chưa chạy. Xem [review.md](review.md) để biết các bước còn cần xác nhận trước khi gộp nhánh.
 
 Ba điểm người dùng đã chốt ngày 09/12/2026, trước khi viết spec:
 

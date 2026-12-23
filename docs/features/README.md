@@ -37,7 +37,7 @@ Mục tiêu: chạy thật cho chủ trọ và bảo vệ tiểu luận; ưu ti�
 | Giai đoạn | Nhánh | Nội dung | Schema |
 | --- | --- | --- | --- |
 | 0. Ổn định chạy thật | `feature/on-dinh-chay-that` | Email hiện tiền vi-VN; nhãn "Chưa hiệu lực" cho hợp đồng gia hạn sớm; model Gemini mặc định và thử lại khi 503; giới hạn tần suất đăng ký khách; thu hồi phiên khi đổi mật khẩu; health check (sửa `Program.cs`, duyệt riêng); gói NuGet cảnh báo High (hỏi riêng) | Không |
-| 1. Sổ chi phí và lợi nhuận | `feature/so-chi-phi` | Phiếu chi theo chi nhánh/phòng/danh mục, ảnh chứng từ; gợi ý phiếu chi từ sự cố chủ trọ chịu chi phí (`CongVaoHoaDon = false`); tab Báo cáo "Lợi nhuận" + Excel, KPI Dashboard, công cụ trợ lý AI. Lợi nhuận chỉ Admin | Có (bảng mới). [Spec v2](so-chi-phi/spec.md) đã duyệt 13/12/2026, có [plan](so-chi-phi/plan.md) |
+| 1. Sổ chi phí và lợi nhuận | `feature/so-chi-phi` | Đã code phiếu chi theo chi nhánh/phòng/danh mục, ảnh chứng từ; gợi ý sự cố đã sửa gồm cả khoản khách trả qua hóa đơn; tab Lợi nhuận + Excel, KPI Dashboard, tool AI theo chi nhánh. Lợi nhuận chỉ Admin. Chờ chạy test DB và thử giao diện trước khi gộp | Có (bảng mới). [Spec v2](so-chi-phi/spec.md), [plan](so-chi-phi/plan.md), [review](so-chi-phi/review.md) |
 | 2. Nhật ký thao tác | `feature/nhat-ky-thao-tac` | Ghi tường minh hành động nhạy cảm (hóa đơn, dòng thanh toán, cấn trừ cọc, hợp đồng, giá, phân công, tài khoản, phiếu chi) trong cùng giao dịch; màn Admin lọc và xem trước/sau | Có (bảng mới) |
 | 3. Tài sản và biên bản bàn giao | `feature/tai-san-ban-giao` | Thiết bị theo phòng; biên bản nhận phòng khi tạo hợp đồng và trả phòng khi thanh lý; khấu trừ hư hỏng vào cấn trừ cọc | Có (bảng mới) |
 
@@ -59,7 +59,14 @@ Mục tiêu: chạy thật cho chủ trọ và bảo vệ tiểu luận; ưu ti�
 
 - Tổng hợp dữ liệu vận hành theo chi nhánh, tháng và năm.
 - Hiển thị số phòng, hợp đồng, hóa đơn, doanh thu và các mục cần xử lý.
+- Admin thấy thêm chi phí và lợi nhuận của tháng đang chọn; có thể mở tab Lợi nhuận để xem theo tháng, danh mục và chi nhánh.
 - Dùng DashboardService ở Application và DashboardStore ở Infrastructure.
+
+### Phiếu chi và lợi nhuận
+
+- Admin và nhân viên được phân công ghi phiếu chi cho chi nhánh, có thể gắn phòng và ảnh chứng từ. Sửa/hủy phải nêu lý do; nhân viên chỉ xử lý tháng hiện tại và tháng trước.
+- Sự cố đã sửa có chi phí được gợi ý ghi phiếu, kể cả khoản sửa chữa khách trả qua hóa đơn.
+- Báo cáo Lợi nhuận và file Excel chỉ dành cho Admin: thực thu theo ngày thanh toán trừ chi phí theo ngày chi. Trợ lý AI có công cụ tóm tắt ba số này theo chi nhánh.
 
 ### Chi nhánh và phòng trọ
 

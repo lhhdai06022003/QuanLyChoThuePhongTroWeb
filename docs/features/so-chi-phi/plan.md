@@ -5,6 +5,8 @@
 - **Cách chạy:** subagent theo task, model theo rủi ro (cột "Model"). Task chạm tiền, quyền hoặc migration giao model lớn; sau mỗi task trưởng nhóm xem diff và chạy test của task trước khi sang task sau.
 - **Mẫu để chép:** đường ghi theo `ThanhLyHopDongService` (phạm vi chi nhánh, `EmployeeActionCodes`, unit of work); trang danh sách có lọc theo `LichSuThanhToan` (service, store, controller, `Views/LichSuThanhToan/Index.cshtml`, `wwwroot/js/lich-su-thanh-toan.js`, test cả ba tầng); modal CRUD theo `DieuKhoanMau`.
 
+**Tiến độ 23/12/2026:** mã Task 3–7 và các ca test tương ứng đã được thêm. Unit test, build và test Excel đã đạt; test Web/PostgreSQL và thử giao diện chưa chạy được vì thiếu DB `_test` và Docker daemon. Checklist bên dưới giữ các mục xác nhận môi trường mở cho tới khi chạy thật; chi tiết ở [review.md](review.md).
+
 ## Task 1 — Domain, cấu hình EF, migration (model lớn)
 
 - [x] `Domain/Enums/DanhMucChiPhi.cs`, `Domain/Enums/HinhThucChi.cs` có `[Description]` (spec 3.2).
