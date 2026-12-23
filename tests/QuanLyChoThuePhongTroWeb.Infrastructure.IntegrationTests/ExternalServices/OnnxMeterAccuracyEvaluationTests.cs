@@ -42,7 +42,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
 
         private sealed record Label(string File, bool IsElectric, decimal Value);
 
-        private sealed record Sample(bool Correct, double Confidence);
+        private sealed record Sample(bool Correct, bool IntegerCorrect, double Confidence);
 
         [MeterEvalFact]
         public async Task EvaluateAccuracy_OnLabeledImages()
@@ -65,8 +65,10 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
 
                 var read = result.DocThanhCong && !result.ChupNhamLoaiDongHo && result.ChiSoDocDuoc.HasValue;
                 var correct = read && result.ChiSoDocDuoc!.Value == label.Value;
-                var sample = new Sample(correct, read ? result.DoTinCayThapNhat : 0);
+                var integerCorrect = read && decimal.Truncate(result.ChiSoDocDuoc!.Value) == decimal.Truncate(label.Value);
+                var sample = new Sample(correct, integerCorrect, read ? result.DoTinCayThapNhat : 0);
                 (label.IsElectric ? electric : water).Add(sample);
+                _output.WriteLine($"{label.File};{label.Value.ToString(CultureInfo.InvariantCulture)};{result.ChiSoDocDuoc?.ToString(CultureInfo.InvariantCulture)};{sample.Confidence.ToString("0.0000", CultureInfo.InvariantCulture)}");
             }
 
             Report("ĐIỆN", electric);
@@ -83,6 +85,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
             }
 
             _output.WriteLine($"Tỷ lệ đúng toàn số: {Percent(samples.Count(s => s.Correct), samples.Count)}");
+            _output.WriteLine($"Tỷ lệ đúng phần nguyên: {Percent(samples.Count(s => s.IntegerCorrect), samples.Count)}");
             foreach (var t in Thresholds)
             {
                 var passed = samples.Where(s => s.Confidence >= t).ToList();

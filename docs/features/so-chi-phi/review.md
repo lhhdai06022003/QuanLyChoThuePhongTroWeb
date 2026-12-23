@@ -28,7 +28,9 @@ Test thêm: `DashboardServiceTests.Admin_ChiPhiLoiNhuan_LayTronThangGioVietNam` 
 | Domain / Application / Infrastructure / Web | PASS 151 / 2968 / 747 (1 bỏ qua) / 1087 |
 | `soat-giao-dien.js` cho file đã sửa | 0 LỖI |
 | Trình duyệt: Admin tạo, sửa, hủy, ghi từ sự cố, lọc; nhân viên đúng phạm vi và khóa sổ; sáng, tối, 375px | PASS |
-| Tải ảnh lên Cloudinary thật, hỏi trợ lý AI thật | CHƯA CHẠY (cần khóa dịch vụ thật) |
+| Tải ảnh lên Cloudinary thật | PASS (người dùng tải, AI mở lại được ảnh trên trình duyệt) |
+| Quyền nhân viên: chi nhánh khác, tháng khóa sổ, tab, API và Excel lợi nhuận | PASS trên trình duyệt, DB test |
+| Hỏi trợ lý AI thật | CHƯA CHẠY (cần khóa dịch vụ thật) |
 
 ## Chuẩn hóa tiếng Việt (23/12/2026)
 

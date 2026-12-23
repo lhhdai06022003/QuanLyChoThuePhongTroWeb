@@ -35,6 +35,8 @@ Nhân viên chụp ảnh đồng hồ, model ONNX điền sẵn số, hệ thố
 
 ### 2.1 `YoloMeterScannerService`
 
+> Cập nhật 23/12/2026 theo yêu cầu người dùng: đã thay model và thêm đọc hai bước (đọc cả ảnh, cắt quanh dãy số, đọc lại). Bước 1 vẫn bắt buộc thấy khung đồng hồ; bước 2 không đọc được thì dùng kết quả bước 1. Chi tiết ở [do-chinh-xac.md](do-chinh-xac.md).
+
 Giữ model, lớp nhận diện và cách quét hai lượt hiện có. Thay đổi:
 
 1. **Độ tin cậy** lấy theo chữ số có độ tin cậy thấp nhất, thay cho trung bình.

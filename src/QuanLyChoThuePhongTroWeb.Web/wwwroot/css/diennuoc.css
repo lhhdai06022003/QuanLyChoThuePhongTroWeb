@@ -760,6 +760,20 @@ html[data-bs-theme="dark"] .dn-savebar {
     white-space: nowrap;
 }
 
+/* Nhãn trong danh sách ảnh dài hơn khung (gợi ý của máy, yêu cầu chụp lại): xuống dòng thay vì bị cắt */
+.kt-page .kt-img-card .status {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--tblr-status-height);
+    border-radius: 0.75rem;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.kt-page .kt-img-card .status-dot {
+    flex-shrink: 0;
+}
+
 .kt-page .kt-meter .card-title {
     white-space: nowrap;
 }

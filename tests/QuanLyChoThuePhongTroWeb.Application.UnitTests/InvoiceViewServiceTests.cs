@@ -249,7 +249,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             Assert.NotNull(staff);
             var nhac = Assert.Single(staff!.NhacTruyThus);
-            Assert.StartsWith("Kỳ này có đổi đồng hồ điện: [DOI_DONG_HO]", nhac);
+            Assert.StartsWith("Kỳ này có đổi đồng hồ điện: Chỉ số cũ", nhac);
             Assert.EndsWith("Kiểm tra đã thêm dòng truy thu nếu cần thu.", nhac);
             Assert.Equal(3500m, staff.DonGiaDienKy);
             Assert.Equal(20000m, staff.DonGiaNuocKy);
@@ -326,8 +326,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             var staff = await service.GetEmployeeDetailAsync(100, actorId: 2);
 
             Assert.Equal(2, staff!.NhacTruyThus.Count);
-            Assert.StartsWith("Kỳ này có đổi đồng hồ điện: [DOI_DONG_HO]", staff.NhacTruyThus[0]);
-            Assert.StartsWith("Kỳ này có quay vòng nước: [QUAY_VONG]", staff.NhacTruyThus[1]);
+            Assert.StartsWith("Kỳ này có đổi đồng hồ điện: Chỉ số cũ", staff.NhacTruyThus[0]);
+            Assert.StartsWith("Kỳ này có quay vòng nước: Chỉ số cũ", staff.NhacTruyThus[1]);
         }
 
         [Fact]

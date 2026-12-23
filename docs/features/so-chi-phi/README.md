@@ -17,7 +17,7 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 
 - Sau khi gộp `master` và sửa lỗi: build PASS; Domain 151, Application 2968, Infrastructure 747 (1 bỏ qua), Web 1087, tất cả PASS trên DB test.
 - Trình duyệt: Admin và nhân viên, sáng, tối, 1440px và 375px. Chi tiết ở [review.md](review.md).
-- Chưa chạy: tải ảnh chứng từ lên Cloudinary thật; hỏi trợ lý AI với khóa thật.
+- Tải ảnh chứng từ lên Cloudinary thật: PASS. Chưa chạy: hỏi trợ lý AI với khóa thật.
 
 Ba điểm người dùng đã chốt ngày 09/12/2026, trước khi viết spec:
 

@@ -6,14 +6,15 @@
   - Tối ưu luồng đọc ảnh: đổ tensor và đọc đầu ra model bằng span; OCR dùng luôn ảnh vừa tải lên khi đúng JPG/PNG/WebP, chỉ đọc lại từ Cloudinary khi nội dung lạ hoặc bấm "Thử lại". Đo bằng app tạm (Debug, ảnh tổng hợp): quét 416→296 ms (ảnh 640), 703→585 ms (ảnh 4000×3000); cấp phát ~111 MB → ~10 MB mỗi lần quét.
   - `SixLabors.ImageSharp` giữ 3.1.12 (bản 3.2.0 đòi license khi build Release). Lỗ hổng của 3.1.12 nằm ở bộ giải mã TIFF và vài bộ xử lý không dùng tới; bộ đọc chỉ số chỉ nạp bộ giải mã JPG, PNG, WebP nên TIFF bị từ chối trước khi giải mã. Build còn cảnh báo NU1902/NU1903, đã chấp nhận.
   - Đã kiểm: unit và integration test PASS; câu SQL rà dữ liệu cũ PASS (0 dòng lệch, DB phát triển); thử tay giao diện PASS (người dùng báo); Docker PASS (03/11/2026: model đọc được ảnh trong container Linux, log không lỗi).
-  - Chưa đo độ chính xác model (thiếu bộ ảnh), nên cờ `TuXacNhanAnhAi` vẫn tắt.
+  - **Train lại model và đọc hai bước (23/12/2026, nhánh `feature/so-chi-phi`):** `meter_scanner.onnx` là bản train lại từ hai bộ ảnh Roboflow (YOLOv8s, Ultralytics 8.4.198, AGPL-3.0). `YoloMeterScannerService` đọc cả ảnh để tìm loại đồng hồ và dãy số, rồi cắt quanh dãy số và đọc lại. Kết quả đo ở [do-chinh-xac.md](do-chinh-xac.md): 48 ảnh thật đúng cả dãy từ 14 lên 36, đúng phần nguyên từ 32 lên 42.
+  - Tỷ lệ đúng trong nhóm tin cậy cao còn dưới mức 99% của spec mục 2.5, nên cờ `TuXacNhanAnhAi` vẫn tắt.
 - **Schema:** không đổi.
 
 ## Tính năng cần hoàn thành
 
 - [x] Đọc ảnh chỉ dùng model ONNX, gỡ Gemini khỏi đọc ảnh.
 - [x] AI chỉ gợi ý số; có cờ `TuXacNhanAnhAi`, mặc định tắt.
-- [ ] Đo độ chính xác model trên bộ ảnh thật (test đo `OnnxMeterAccuracyEvaluationTests` đã có, chờ bộ ảnh và biến `QLCTPT_METER_EVAL_DIR`).
+- [x] Đo độ chính xác model trên 48 ảnh thật (24 điện, 24 nước) bằng `OnnxMeterAccuracyEvaluationTests`; ít hơn mức 100 ảnh mỗi loại mà spec đề xuất.
 - [x] Một bộ quy tắc chung, giữ ngưỡng trung vị, thêm mức cảnh báo và gợi ý sửa số.
 - [x] Thao tác đổi đồng hồ và quay vòng; nhắc thêm dòng truy thu trên hóa đơn.
 - [x] Giao diện cảnh báo và nén ảnh trên trình duyệt (người dùng đã thử tay).

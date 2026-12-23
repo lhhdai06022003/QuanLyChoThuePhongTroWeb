@@ -131,7 +131,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 
             var reminders = Reminders(detail);
             var nhac = Assert.Single(reminders);
-            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {DienNote}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", nhac);
+            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {DienNote["[DOI_DONG_HO] ".Length..]}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", nhac);
             Assert.Equal(3500m, detail.GetProperty("donGiaDienKy").GetDecimal());
             Assert.Equal(20000m, detail.GetProperty("donGiaNuocKy").GetDecimal());
         }
@@ -180,7 +180,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 
             Assert.Equal(2, reminders.Count);
             Assert.StartsWith("Kỳ này có đổi đồng hồ điện:", reminders[0]);
-            Assert.StartsWith("Kỳ này có quay vòng nước: [QUAY_VONG]", reminders[1]);
+            Assert.StartsWith("Kỳ này có quay vòng nước: Chỉ số cũ", reminders[1]);
         }
 
         [Fact]

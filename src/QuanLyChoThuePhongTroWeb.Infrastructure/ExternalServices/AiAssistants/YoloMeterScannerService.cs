@@ -31,6 +31,10 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
         private const double HighConfidencePassThreshold = 0.80;
         private const long MaxPixels = 40_000_000;
 
+        // Lề cắt quanh dãy số ở mỗi phía (lần chiều rộng, lần chiều cao của dãy), chọn trên tập kiểm định khi huấn luyện model.
+        private const float CropMarginX = 1.2f;
+        private const float CropMarginY = 3.5f;
+
         // Chỉ nạp bộ giải mã JPG/PNG/WebP: TIFF và định dạng khác không tới được bộ giải mã của ImageSharp (lỗ hổng TIFF ở 3.1.x).
         private static readonly DecoderOptions ImageDecoderOptions = new()
         {
@@ -117,38 +121,49 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
             using var originalImage = await Image.LoadAsync<Rgb24>(ImageDecoderOptions, imageStream, cancellationToken);
             originalImage.Mutate(x => x.AutoOrient());
 
-            // Lần quét 1: Ảnh gốc chuẩn hóa Letterbox 640x640
-            var pass1Result = RunSinglePass(originalImage, yeuCauDongHoDien, isEnhancedPass: false);
-
-            if (pass1Result.DocThanhCong &&
-                !pass1Result.ChupNhamLoaiDongHo &&
-                pass1Result.DoTinCayThapNhat >= HighConfidencePassThreshold)
+            // Bước 1: đọc trên cả ảnh để xác định loại đồng hồ và vị trí dãy số.
+            var fullImageScan = RunDualPass(originalImage, yeuCauDongHoDien, knownMeterIsElectric: null);
+            if (!fullImageScan.Result.DocThanhCong || fullImageScan.DigitRow.Count == 0)
             {
-                return pass1Result;
+                return fullImageScan.Result;
             }
 
-            // Lần quét 2 (Dual-Pass Fallback): Tăng tương phản + làm nét khi ảnh mờ/lóa kính đồng hồ
-            using var enhancedImage = originalImage.Clone(ctx => ctx
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Bước 2: dãy số chỉ chiếm phần nhỏ của ảnh nên bị thu quá bé ở bước 1; cắt quanh dãy rồi đọc lại.
+            var crop = ComputeRowCrop(fullImageScan.DigitRow, originalImage.Width, originalImage.Height);
+            using var rowImage = originalImage.Clone(ctx => ctx.Crop(crop));
+            var rowScan = RunDualPass(rowImage, yeuCauDongHoDien, fullImageScan.Result.PhatHienLaDongHoDien);
+
+            return rowScan.Result.DocThanhCong ? rowScan.Result : fullImageScan.Result;
+        }
+
+        /// <summary>
+        /// Quét ảnh gốc; chưa đủ tin cậy thì tăng tương phản, làm nét rồi quét thêm lần nữa và lấy kết quả tốt hơn.
+        /// </summary>
+        private ScanPass RunDualPass(Image<Rgb24> image, bool yeuCauDongHoDien, bool? knownMeterIsElectric)
+        {
+            var pass1 = RunSinglePass(image, yeuCauDongHoDien, knownMeterIsElectric, isEnhancedPass: false);
+
+            if (pass1.Result.DocThanhCong && pass1.Result.DoTinCayThapNhat >= HighConfidencePassThreshold)
+            {
+                return pass1;
+            }
+
+            using var enhancedImage = image.Clone(ctx => ctx
                 .Contrast(1.35f)
                 .GaussianSharpen(1.2f));
 
-            var pass2Result = RunSinglePass(enhancedImage, yeuCauDongHoDien, isEnhancedPass: true);
+            var pass2 = RunSinglePass(enhancedImage, yeuCauDongHoDien, knownMeterIsElectric, isEnhancedPass: true);
 
-            // Chọn kết quả tốt hơn giữa 2 lần quét
-            if (!pass1Result.DocThanhCong && pass2Result.DocThanhCong)
-            {
-                return pass2Result;
-            }
+            var pass2IsBetter = pass2.Result.DocThanhCong &&
+                                (!pass1.Result.DocThanhCong || pass2.Result.DoTinCayThapNhat > pass1.Result.DoTinCayThapNhat);
 
-            if (pass2Result.DocThanhCong && pass2Result.DoTinCayThapNhat > pass1Result.DoTinCayThapNhat)
-            {
-                return pass2Result;
-            }
-
-            return pass1Result;
+            return pass2IsBetter ? pass2 : pass1;
         }
 
-        private MeterScanResultDto RunSinglePass(Image<Rgb24> sourceImage, bool yeuCauDongHoDien, bool isEnhancedPass)
+        /// <param name="knownMeterIsElectric">Loại đồng hồ đã xác định ở bước 1. Có giá trị thì không cần thấy khung đồng hồ trong ảnh cắt.</param>
+        private ScanPass RunSinglePass(Image<Rgb24> sourceImage, bool yeuCauDongHoDien, bool? knownMeterIsElectric, bool isEnhancedPass)
         {
             var tensor = PreprocessLetterbox(sourceImage);
             var inputs = new List<NamedOnnxValue>
@@ -173,11 +188,11 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
                 var decimalZones = ApplyNms(rawDetections.Where(d => d.ClassId == 12).ToList());
 
                 // 2. Kiểm tra loại đồng hồ (Class 0: Điện, Class 1: Nước)
-                bool? phatHienLaDongHoDien = null;
+                bool? phatHienLaDongHoDien = knownMeterIsElectric;
                 bool chupNhamLoai = false;
 
                 var bestMeterBox = meterBoxes.OrderByDescending(b => b.Confidence).FirstOrDefault();
-                if (bestMeterBox is not null)
+                if (knownMeterIsElectric is null && bestMeterBox is not null)
                 {
                     phatHienLaDongHoDien = bestMeterBox.ClassId == 0;
                     chupNhamLoai = phatHienLaDongHoDien.Value != yeuCauDongHoDien;
@@ -185,7 +200,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
 
                 if (chupNhamLoai)
                 {
-                    return new MeterScanResultDto
+                    return new ScanPass(new MeterScanResultDto
                     {
                         DocThanhCong = false,
                         PhatHienLaDongHoDien = phatHienLaDongHoDien,
@@ -194,31 +209,31 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
                         ThongBaoLoi = yeuCauDongHoDien
                             ? "Ảnh tải lên là Đồng hồ Nước nhưng bạn đang chốt số Điện."
                             : "Ảnh tải lên là Đồng hồ Điện nhưng bạn đang chốt số Nước."
-                    };
+                    }, NoDigitRow);
                 }
 
-                if (bestMeterBox is null)
+                if (phatHienLaDongHoDien is null)
                 {
-                    return new MeterScanResultDto
+                    return new ScanPass(new MeterScanResultDto
                     {
                         DocThanhCong = false,
                         PhatHienLaDongHoDien = null,
                         ChupNhamLoaiDongHo = false,
                         DaDungQuetKepTangCuong = isEnhancedPass,
                         ThongBaoLoi = "Không nhận ra mặt đồng hồ trong ảnh"
-                    };
+                    }, NoDigitRow);
                 }
 
                 if (digitBoxes.Count == 0)
                 {
-                    return new MeterScanResultDto
+                    return new ScanPass(new MeterScanResultDto
                     {
                         DocThanhCong = false,
                         PhatHienLaDongHoDien = phatHienLaDongHoDien,
                         ChupNhamLoaiDongHo = false,
                         DaDungQuetKepTangCuong = isEnhancedPass,
                         ThongBaoLoi = "Không nhận diện được dãy chữ số trên mặt đồng hồ."
-                    };
+                    }, NoDigitRow);
                 }
 
                 // 3. Sắp xếp chữ số từ trái sang phải theo tọa độ ngang CenterX
@@ -258,20 +273,24 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
 
                 if (!decimal.TryParse(rawNumberString, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal parsedValue))
                 {
-                    return new MeterScanResultDto
+                    return new ScanPass(new MeterScanResultDto
                     {
                         DocThanhCong = false,
                         ChuoiSoTho = rawNumberString,
                         PhatHienLaDongHoDien = phatHienLaDongHoDien,
                         DaDungQuetKepTangCuong = isEnhancedPass,
                         ThongBaoLoi = $"Không thể chuyển đổi chuỗi số '{rawNumberString}' thành số hợp lệ."
-                    };
+                    }, NoDigitRow);
                 }
+
+                var digitRow = SelectDigitRow(digitBoxes, decimalZones)
+                    .Select(box => ToSourceCoordinates(box, sourceImage.Width, sourceImage.Height))
+                    .ToList();
 
                 double minConf = sortedDigits.Min(d => (double)d.Confidence);
                 decimal roundedValue = Math.Round(parsedValue, 3, MidpointRounding.AwayFromZero);
 
-                return new MeterScanResultDto
+                return new ScanPass(new MeterScanResultDto
                 {
                     DocThanhCong = true,
                     ChiSoDocDuoc = roundedValue,
@@ -280,17 +299,79 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
                     PhatHienLaDongHoDien = phatHienLaDongHoDien,
                     ChupNhamLoaiDongHo = false,
                     DaDungQuetKepTangCuong = isEnhancedPass
-                };
+                }, digitRow);
             }
+        }
+
+        /// <summary>
+        /// Chữ số và vùng thập phân nằm cùng hàng với dãy số; bỏ các số in rải rác trên mặt đồng hồ.
+        /// </summary>
+        internal static List<BoundingBox> SelectDigitRow(IReadOnlyCollection<BoundingBox> digits, IEnumerable<BoundingBox> decimalZones)
+        {
+            if (digits.Count == 0)
+            {
+                return new List<BoundingBox>();
+            }
+
+            float rowCenterY = Median(digits.Select(b => b.CenterY));
+            float digitHeight = Median(digits.Select(b => b.Height));
+
+            return digits.Concat(decimalZones)
+                .Where(b => Math.Abs(b.CenterY - rowCenterY) < digitHeight)
+                .ToList();
+        }
+
+        internal static Rectangle ComputeRowCrop(IReadOnlyCollection<BoundingBox> digitRow, int imageWidth, int imageHeight)
+        {
+            float xMin = digitRow.Min(b => b.XMin), xMax = digitRow.Max(b => b.XMax);
+            float yMin = digitRow.Min(b => b.YMin), yMax = digitRow.Max(b => b.YMax);
+            float marginX = (xMax - xMin) * CropMarginX;
+            float marginY = (yMax - yMin) * CropMarginY;
+
+            int left = Math.Clamp((int)(xMin - marginX), 0, imageWidth - 1);
+            int top = Math.Clamp((int)(yMin - marginY), 0, imageHeight - 1);
+            int right = Math.Clamp((int)(xMax + marginX), left + 1, imageWidth);
+            int bottom = Math.Clamp((int)(yMax + marginY), top + 1, imageHeight);
+
+            return Rectangle.FromLTRB(left, top, right, bottom);
+        }
+
+        /// <summary>
+        /// Đổi khung từ tọa độ ảnh vuông đưa vào model về tọa độ ảnh nguồn.
+        /// </summary>
+        internal static BoundingBox ToSourceCoordinates(BoundingBox box, int sourceWidth, int sourceHeight)
+        {
+            var (scale, _, _, padX, padY) = ComputeLetterbox(sourceWidth, sourceHeight);
+
+            return box with
+            {
+                CenterX = (box.CenterX - padX) / scale,
+                CenterY = (box.CenterY - padY) / scale,
+                Width = box.Width / scale,
+                Height = box.Height / scale
+            };
+        }
+
+        private static float Median(IEnumerable<float> values)
+        {
+            var sorted = values.OrderBy(v => v).ToList();
+            int middle = sorted.Count / 2;
+
+            return sorted.Count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2f;
+        }
+
+        private static (float Scale, int Width, int Height, int PadX, int PadY) ComputeLetterbox(int sourceWidth, int sourceHeight)
+        {
+            float scale = Math.Min((float)InputSize / sourceWidth, (float)InputSize / sourceHeight);
+            int width = Math.Max(1, (int)Math.Round(sourceWidth * scale));
+            int height = Math.Max(1, (int)Math.Round(sourceHeight * scale));
+
+            return (scale, width, height, (InputSize - width) / 2, (InputSize - height) / 2);
         }
 
         internal static DenseTensor<float> PreprocessLetterbox(Image<Rgb24> src)
         {
-            float scale = Math.Min((float)InputSize / src.Width, (float)InputSize / src.Height);
-            int newWidth = (int)Math.Round(src.Width * scale);
-            int newHeight = (int)Math.Round(src.Height * scale);
-            int padX = (InputSize - newWidth) / 2;
-            int padY = (InputSize - newHeight) / 2;
+            var (_, newWidth, newHeight, padX, padY) = ComputeLetterbox(src.Width, src.Height);
 
             using var canvas = new Image<Rgb24>(InputSize, InputSize, new Rgb24(114, 114, 114));
             using var resized = src.Clone(ctx => ctx.Resize(newWidth, newHeight));
@@ -493,6 +574,11 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.AiAssistants
         {
             _session?.Dispose();
         }
+
+        private static readonly IReadOnlyList<BoundingBox> NoDigitRow = Array.Empty<BoundingBox>();
+
+        /// <summary>Kết quả một lượt quét kèm khung dãy số theo tọa độ ảnh nguồn (rỗng khi không đọc được).</summary>
+        private sealed record ScanPass(MeterScanResultDto Result, IReadOnlyList<BoundingBox> DigitRow);
 
         internal sealed record BoundingBox(
             int ClassId,

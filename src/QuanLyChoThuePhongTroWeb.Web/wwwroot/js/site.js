@@ -45,6 +45,12 @@
 
     window.TroFocus = { row: focusRow };
 
+    // Select2 4.0.13 chạy với jQuery 3.6 trở lên không tự đưa con trỏ vào ô tìm khi mở danh sách.
+    $(document).on('select2:open', function () {
+        var oTim = document.querySelector('.select2-container--open .select2-search--dropdown:not(.select2-search--hide) .select2-search__field');
+        if (oTim) { oTim.focus(); }
+    });
+
     // Chế độ sáng/tối: đặt data-bs-theme trên <html>, nhớ lựa chọn trong localStorage, đồng bộ mọi nút đổi giao diện
     // (hai nút ở header từ 992px và mục "Chế độ tối/sáng" trong menu người dùng của thanh trên điện thoại).
     function giaoDienHienTai() {

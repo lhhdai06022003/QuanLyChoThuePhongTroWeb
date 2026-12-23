@@ -162,10 +162,10 @@ Bấm nút Quay lại của điện thoại. Mong đợi: chỉ đóng chế đ�
 
 | # | Việc kiểm | Kết quả |
 |---|---|---|
-| 20 | Duyệt lần lượt ảnh khách gửi và ảnh quản lý chụp | Chưa kiểm |
-| 21 | Bỏ qua, Ảnh khác, ghi chú bắt buộc | Chưa kiểm |
-| 22 | Mở chi tiết để đổi đồng hồ rồi quay lại | Chưa kiểm |
-| 23 | Duyệt xong rồi chốt | Chưa kiểm |
+| 20 | Duyệt lần lượt ảnh khách gửi và ảnh quản lý chụp | Đạt (AI kiểm trên trình duyệt, DB test, 23/12/2026) |
+| 21 | Bỏ qua, Ảnh khác, ghi chú bắt buộc | Đạt (AI kiểm trên trình duyệt, DB test, 23/12/2026) |
+| 22 | Mở chi tiết để đổi đồng hồ rồi quay lại | Đạt (AI kiểm trên trình duyệt, DB test, 23/12/2026) |
+| 23 | Duyệt xong rồi chốt | Đạt (AI kiểm trên trình duyệt, DB test, 23/12/2026). Phòng đủ hai ảnh nhưng có số bất thường thì không tự chốt, chờ chốt tay |
 
 ### 20. Duyệt lần lượt
 

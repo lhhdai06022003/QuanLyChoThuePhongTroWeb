@@ -24,6 +24,11 @@
             7: 'bg-dark text-white'
         };
 
+        // Ghi chú đổi đồng hồ/quay vòng lưu kèm mã để hệ thống nhận biết; không hiện mã này cho người dùng.
+        function boMaHeThong(ghiChu) {
+            return String(ghiChu || '').replace(/\[(?:DOI_DONG_HO|QUAY_VONG)\]\s*/g, '');
+        }
+
         function getCsrfToken() {
             return $('input[name="__RequestVerificationToken"]').first().val() || '';
         }
@@ -216,7 +221,7 @@
             if (img.ghiChuXacNhan) {
                 detailsHtml += `
                     <div class="alert alert-info py-1 px-2 mb-2 small">
-                        <i class="ti ti-note me-1"></i> <strong>Ghi chú:</strong> ${escapeHtml(img.ghiChuXacNhan)}
+                        <i class="ti ti-note me-1"></i> <strong>Ghi chú:</strong> ${escapeHtml(boMaHeThong(img.ghiChuXacNhan))}
                     </div>
                 `;
             }
@@ -312,7 +317,7 @@
                 type: 'POST',
                 headers: { 'RequestVerificationToken': getCsrfToken() },
                 success: function (res) {
-                    showSuccess(res.message || 'Thử nhận diện lại thành công.');
+                    baoKetQuaNhanDien(res, 'Thử nhận diện lại thành công.');
                     loadModalData(selectedImage.id);
                     if (window.refreshDienNuocRow) {
                         window.refreshDienNuocRow(currentPhongTroId);
@@ -655,7 +660,7 @@
                         Swal.fire({
                             icon: 'success',
                             title: 'Đã lưu',
-                            text: (res.message || 'Đã lưu.') + (res.ghiChuXacNhan ? ' ' + res.ghiChuXacNhan : '')
+                            text: (res.message || 'Đã lưu.') + (res.ghiChuXacNhan ? ' ' + boMaHeThong(res.ghiChuXacNhan) : '')
                         });
                         loadModalData(selectedImage.id);
                         if (window.refreshDienNuocRow) {
@@ -762,7 +767,7 @@
                     processData: false,
                     contentType: false,
                     success: function (res) {
-                        showSuccess(res.message || 'Tải ảnh và nhận diện thành công.');
+                        baoKetQuaNhanDien(res, 'Tải ảnh và nhận diện thành công.');
                         fileInput.value = '';
                         const newImageId = res.data?.id;
                         loadModalData(newImageId);
@@ -780,6 +785,18 @@
             });
         });
 
+        // Ảnh đã lưu nhưng máy không đọc được số (3: lỗi nhận diện, 4: không đọc được) thì cảnh báo kèm lý do, không báo "Thành công".
+        function baoKetQuaNhanDien(res, macDinh) {
+            const anh = res.data;
+            if (!anh || (anh.trangThai !== 3 && anh.trangThai !== 4)) {
+                showSuccess(res.message || macDinh);
+                return;
+            }
+
+            const lyDo = anh.thongBaoLoi || 'Không thể đọc rõ chỉ số từ ảnh.';
+            showWarning(`${lyDo} Ảnh đã được lưu. Bạn có thể tải ảnh khác hoặc nhập số tay kèm ghi chú.`, 'Chưa đọc được chỉ số');
+        }
+
         function showSuccess(msg) {
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
@@ -792,11 +809,11 @@
             }
         }
 
-        function showWarning(msg) {
+        function showWarning(msg, tieuDe) {
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Thông báo',
+                    title: tieuDe || 'Thông báo',
                     text: msg
                 });
             } else {

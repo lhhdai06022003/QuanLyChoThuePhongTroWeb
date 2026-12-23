@@ -30,8 +30,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 return $"Kỳ này có đổi đồng hồ hoặc quay vòng {ten} (không còn ghi chú xác nhận). Kiểm tra đã thêm dòng truy thu nếu cần thu.";
             }
 
-            var hanhDong = ghiChu!.StartsWith(TheQuayVong) ? "quay vòng" : "đổi đồng hồ";
-            return $"Kỳ này có {hanhDong} {ten}: {ghiChu}. Kiểm tra đã thêm dòng truy thu nếu cần thu.";
+            // Mã đầu ghi chú chỉ để hệ thống nhận biết, không hiện cho người dùng.
+            var laQuayVong = ghiChu!.StartsWith(TheQuayVong);
+            var hanhDong = laQuayVong ? "quay vòng" : "đổi đồng hồ";
+            var noiDung = ghiChu[(laQuayVong ? TheQuayVong : TheDoiDongHo).Length..].TrimStart();
+            return $"Kỳ này có {hanhDong} {ten}: {noiDung}. Kiểm tra đã thêm dòng truy thu nếu cần thu.";
         }
     }
 }

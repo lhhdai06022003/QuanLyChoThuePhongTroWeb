@@ -31,7 +31,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             var text = MeterBaselineChangePolicy.BuildReminder(LoaiDongHo.Dien, 0m, 4520m, TheDoiDongHo);
 
-            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {TheDoiDongHo}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
+            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {TheDoiDongHo["[DOI_DONG_HO] ".Length..]}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
         }
 
         [Fact]
@@ -39,7 +39,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         {
             var text = MeterBaselineChangePolicy.BuildReminder(LoaiDongHo.Nuoc, 0m, 9950m, TheQuayVong);
 
-            Assert.Equal($"Kỳ này có quay vòng nước: {TheQuayVong}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
+            Assert.Equal($"Kỳ này có quay vòng nước: {TheQuayVong["[QUAY_VONG] ".Length..]}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
         }
 
         [Theory]
@@ -77,7 +77,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         {
             var text = MeterBaselineChangePolicy.BuildReminder(LoaiDongHo.Dien, 0m, 4520m, "  " + TheDoiDongHo + "  ");
 
-            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {TheDoiDongHo}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
+            Assert.Equal($"Kỳ này có đổi đồng hồ điện: {TheDoiDongHo["[DOI_DONG_HO] ".Length..]}. Kiểm tra đã thêm dòng truy thu nếu cần thu.", text);
         }
 
         [Theory]

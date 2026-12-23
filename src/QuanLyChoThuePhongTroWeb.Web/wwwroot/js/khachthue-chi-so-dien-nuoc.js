@@ -254,7 +254,12 @@
                         processData: false,
                         contentType: false,
                         success: function (res) {
-                            showSuccess(res.message || 'Tải ảnh và nhận diện thành công.');
+                            // 'orange' là nhóm trạng thái không đọc được (GetTenantStatusColor): không báo "Thành công".
+                            if (res.data && res.data.mauTrangThai === 'orange') {
+                                showWarning('Ảnh đã được gửi nhưng máy chưa đọc được chỉ số. Vui lòng chụp lại rõ mặt đồng hồ, đúng loại điện hoặc nước.');
+                            } else {
+                                showSuccess(res.message || 'Tải ảnh và nhận diện thành công.');
+                            }
                             input.value = '';
                             loadPeriodData();
                         },
@@ -278,6 +283,18 @@
                         timer: 2000,
                         showConfirmButton: false
                     });
+                }
+            }
+
+            function showWarning(msg) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Chưa đọc được chỉ số',
+                        text: msg
+                    });
+                } else {
+                    alert(msg);
                 }
             }
 
