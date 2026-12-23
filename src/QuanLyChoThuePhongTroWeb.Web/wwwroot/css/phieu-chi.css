@@ -1,24 +1,29 @@
-.expense-page { --expense-ink: #243044; --expense-line: #dce4ec; }
 .expense-page .page-title { font-weight: 700; letter-spacing: -.025em; }
-.expense-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.15rem 1.4rem; border: 1px solid var(--expense-line); border-left: 4px solid #206bc4; border-radius: .5rem; background: var(--tblr-bg-surface, #fff); }
+.expense-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.15rem 1.4rem; border: 1px solid var(--ts-line); border-left: 4px solid var(--ts-brand); border-radius: .5rem; background: var(--ts-surface); }
 .expense-summary > div { display: grid; gap: .15rem; min-width: 9rem; }
-.expense-summary-label { color: var(--tblr-secondary, #66758c); font-size: .86rem; }
-.expense-summary strong { color: var(--expense-ink); font-size: 1.55rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.expense-summary p { margin-left: auto; max-width: 25rem; color: var(--tblr-secondary, #66758c); font-size: .83rem; line-height: 1.45; }
+.expense-summary-label { color: var(--ts-ink-muted); font-size: .86rem; }
+.expense-summary strong { color: var(--ts-ink); font-size: 1.55rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.expense-summary p { margin-left: auto; max-width: 25rem; color: var(--ts-ink-muted); font-size: .83rem; line-height: 1.45; }
 .expense-summary-toggle { cursor: pointer; font-weight: 600; list-style-position: inside; }
 .expense-page .table { font-size: .9rem; }
+/* Chín cột: thu hẹp lề ô để vừa thẻ ở màn 1440px, hẹp hơn thì bảng tự cuộn ngang trong thẻ. */
+.expense-page #expenseTable th, .expense-page #expenseTable td { padding-left: .5rem; padding-right: .5rem; }
+.expense-page #expenseTable th:first-child, .expense-page #expenseTable td:first-child { padding-left: 1.25rem; }
+.expense-page #expenseTable th:last-child, .expense-page #expenseTable td:last-child { padding-right: 1.25rem; }
+.expense-page .dataTables_wrapper > .row { margin: 0; }
+.expense-page .dataTables_wrapper > .row:first-child, .expense-page .dataTables_wrapper > .row:last-child { padding: .75rem .5rem; align-items: center; }
+.expense-page .dataTables_wrapper > .row:nth-child(2) > [class*="col-"] { padding: 0; }
 .expense-page .expense-money { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .expense-page .expense-voided { opacity: .7; }
 .expense-page .expense-voided .expense-money { text-decoration: line-through; }
 .expense-page .expense-content { min-width: 12rem; max-width: 24rem; white-space: normal; }
 .expense-page .expense-actions { white-space: nowrap; }
 .expense-page .expense-actions .btn { margin-left: .25rem; }
-.expense-page .select2-container .select2-selection--single { height: 2.25rem; padding: .28rem .5rem; border-color: var(--tblr-border-color); background: var(--tblr-bg-forms); }
+.expense-page .select2-container .select2-selection--single { height: 2.5rem; padding: .4rem .5rem; border-color: var(--tblr-border-color); background: var(--tblr-bg-forms); }
 .expense-page .select2-container .select2-selection__rendered { color: var(--tblr-body-color); line-height: 1.6rem; }
-.expense-page .select2-container .select2-selection__arrow { height: 2.1rem; }
-.expense-page .select2-container--focus .select2-selection--single { border-color: #206bc4; box-shadow: 0 0 0 .15rem rgba(32, 107, 196, .16); }
-.expense-page :focus-visible, #expenseModal :focus-visible { outline: 2px solid #206bc4; outline-offset: 2px; }
-[data-bs-theme="dark"] .expense-page { --expense-ink: #e4eaf2; --expense-line: #425064; }
-[data-bs-theme="dark"] .select2-dropdown { background: #243044; color: #e4eaf2; border-color: #425064; }
-[data-bs-theme="dark"] .select2-search__field { background: #1d2635; color: #e4eaf2; }
+.expense-page .select2-container .select2-selection__arrow { height: 2.4rem; }
+.expense-page .select2-container--focus .select2-selection--single { border-color: var(--ts-brand); box-shadow: 0 0 0 .15rem rgba(var(--ts-brand-rgb), .16); }
+.expense-page :focus-visible, #expenseModal :focus-visible { outline: 2px solid var(--ts-brand-text); outline-offset: 2px; }
+[data-bs-theme="dark"] .select2-dropdown { background: var(--ts-surface); color: var(--ts-ink); border-color: var(--ts-line); }
+[data-bs-theme="dark"] .select2-search__field { background: var(--ts-bg); color: var(--ts-ink); }
 @media (max-width: 575.98px) { .expense-summary p { margin-left: 0; } .expense-page .table { min-width: 58rem; } }

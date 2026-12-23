@@ -10,17 +10,19 @@
     const roomSelect = document.getElementById('expenseRoom');
     $('#expenseBranch').select2({ width: '100%', minimumResultsForSearch: 6 });
     $('#expenseCategory').select2({ width: '100%', minimumResultsForSearch: 6 });
+    // Người dùng thấy dd/MM/yyyy HH:mm; ô gốc giữ dạng gửi lên server.
     const datePicker = flatpickr('#expenseDate', {
         enableTime: true, time_24hr: true, dateFormat: 'Y-m-d\\TH:i',
+        altInput: true, altFormat: 'd/m/Y H:i',
         locale: flatpickr.l10ns.vn
     });
+    // Nhãn trỏ tới ô người dùng thật sự thấy: trên điện thoại flatpickr dùng ô ngày giờ của máy.
+    (datePicker.mobileInput || datePicker.altInput).id = 'expenseDateText';
     const allRooms = Array.from(roomSelect.options).slice(1).map(option => ({
         value: option.value, text: option.textContent, branch: option.dataset.branch
     }));
-    const money = value => `${new Intl.NumberFormat('vi-VN').format(value || 0)} ₫`;
-    const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[ch]);
+    const money = window.formatVND;
+    const safe = window.escapeHtml;
 
     function dateInput(utc) {
         const date = utc ? new Date(utc) : new Date();
@@ -31,14 +33,17 @@
         return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
     }
 
+    // dd/MM/yyyy HH:mm như ô ngày chi và các màn khác (Intl vi-VN mặc định đặt giờ trước ngày).
     function dateText(utc) {
-        return utc ? new Intl.DateTimeFormat('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit'
-        }).format(new Date(utc)) : '—';
+        if (!utc) return '—';
+        const [ngay, gio] = dateInput(utc).split('T');
+        return `${ngay.split('-').reverse().join('/')} ${gio}`;
     }
 
-    function setExpenseDate(utc) { datePicker.setDate(dateInput(utc), false, 'Y-m-d\\TH:i'); }
+    function setExpenseDate(utc) {
+        datePicker.set('maxDate', `${dateInput().slice(0, 10)}T23:59`);
+        datePicker.setDate(dateInput(utc), false, 'Y-m-d\\TH:i');
+    }
 
     function filters() {
         const [nam, thang] = (document.getElementById('expenseMonth').value || '').split('-');
@@ -75,26 +80,28 @@
     function openForm(detail) {
         editingId = detail?.phieuChiId ?? null;
         form.reset();
+        // form.reset() không xóa ô ẩn: phải tự xóa, nếu không phiếu thường bị gắn vào sự cố vừa mở trước đó.
+        document.getElementById('expenseIncidentId').value = detail?.yeuCauSuCoId || '';
         document.getElementById('expenseModalTitle').textContent = editingId ? 'Sửa phiếu chi' : 'Ghi phiếu chi';
         document.getElementById('expenseSave').textContent = editingId ? 'Lưu thay đổi' : 'Lưu phiếu chi';
         document.getElementById('expenseReasonBox').classList.toggle('d-none', !editingId);
         document.getElementById('expenseReason').required = !!editingId;
         setExpenseDate(detail?.ngayChiUtc);
-        document.getElementById('expenseFormBranch').value = detail?.chiNhanhId || document.getElementById('expenseBranch').value || '';
+        document.getElementById('expenseFormBranch').value = detail?.chiNhanhId || (Number(document.getElementById('expenseBranch').value) || '');
         updateRooms(detail?.phongTroId || '');
         if (detail) {
             document.getElementById('expenseFormCategory').value = detail.danhMuc;
             document.getElementById('expenseAmount').value = detail.soTien;
             document.getElementById('expenseMethod').value = detail.hinhThucChi;
             document.getElementById('expenseDescription').value = detail.noiDung || '';
-            document.getElementById('expenseIncidentId').value = detail.yeuCauSuCoId || '';
         }
         modal.show();
     }
 
     const table = $('#expenseTable').DataTable({
         processing: true, serverSide: true, searching: false, ordering: false, pageLength: 10,
-        language: { emptyTable: 'Chưa có phiếu chi trong tháng này.', processing: 'Đang tải phiếu chi…' },
+        autoWidth: false,
+        language: { url: window.dataTablesViUrl, emptyTable: 'Không có phiếu chi nào khớp bộ lọc.', processing: 'Đang tải phiếu chi…' },
         ajax: {
             url: `${baseUrl}/DuLieu`, type: 'POST',
             data: data => Object.assign(data, filters(), { __RequestVerificationToken: token })
@@ -138,8 +145,8 @@
     }
 
     function refresh() { table.ajax.reload(); refreshTotals(); refreshIncidents(); }
-    ['expenseBranch', 'expenseMonth', 'expenseCategory', 'expenseShowVoided'].forEach(id =>
-        document.getElementById(id).addEventListener('change', refresh));
+    // Select2 chỉ phát sự kiện change của jQuery, addEventListener không nhận được.
+    $('#expenseBranch, #expenseMonth, #expenseCategory, #expenseShowVoided').on('change', refresh);
     let searchTimer;
     document.getElementById('expenseSearch').addEventListener('input', () => {
         clearTimeout(searchTimer); searchTimer = setTimeout(refresh, 300);
@@ -166,7 +173,7 @@
             document.getElementById('expenseIncidentId').value = incident.dataset.incident;
         }
         if (voidButton) {
-            const answer = window.Swal ? await Swal.fire({ title: 'Hủy phiếu chi', input: 'textarea', inputLabel: 'Vì sao cần hủy?', inputValidator: value => !value?.trim() && 'Vui lòng ghi lý do hủy.', showCancelButton: true, confirmButtonText: 'Hủy phiếu', cancelButtonText: 'Đóng', confirmButtonColor: '#c73e48' }) : { value: window.prompt('Vì sao cần hủy phiếu chi?') };
+            const answer = window.Swal ? await Swal.fire({ title: 'Hủy phiếu chi', input: 'textarea', inputLabel: 'Lý do hủy', inputValidator: value => !value?.trim() && 'Vui lòng nhập lý do hủy.', showCancelButton: true, confirmButtonText: 'Hủy phiếu', cancelButtonText: 'Đóng', confirmButtonColor: '#c73e48' }) : { value: window.prompt('Lý do hủy phiếu chi') };
             if (!answer.value?.trim()) return;
             const data = new FormData(); data.append('lyDoHuy', answer.value.trim()); data.append('__RequestVerificationToken', token);
             try { const result = await json(`${baseUrl}/Huy/${voidButton.dataset.void}`, { method: 'POST', body: data }); notify(result.message); refresh(); }

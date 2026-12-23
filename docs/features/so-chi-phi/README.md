@@ -5,7 +5,8 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 | Tài liệu | Trạng thái |
 | --- | --- |
 | [spec.md](spec.md) | v2, người dùng đã duyệt 13/12/2026 (chốt 4 câu ở mục 9 theo đề xuất) |
-| [plan.md](plan.md) | 8 task; mã Task 1–7 đã có trên nhánh, phần kiểm thử DB và trình duyệt còn chờ môi trường test |
+| [plan.md](plan.md) | Xong 8/8 task (23/12/2026), chưa gộp `master` |
+| [review.md](review.md) | Biên bản soát và sửa ngày 23/12/2026 |
 | Code | Entity, migration, service/store, màn Phiếu chi, tab Lợi nhuận và Excel, KPI Dashboard, tool AI cho Admin |
 
 - **Nhánh:** `feature/so-chi-phi` (từ `master` = `d3ee3e6`).
@@ -14,9 +15,9 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 
 ## Trạng thái kiểm chứng 23/12/2026
 
-- Build solution thành công; Domain 148/148, Application 2942/2942, test đọc file Excel 5/5 đạt. `node --check` cho ba file JS mới/sửa và `git diff --check` đều đạt.
-- Test Web và PostgreSQL đã viết nhưng chưa chạy được: máy không có `QLCTPT_TEST_CONNECTION_STRING`, Docker daemon không hoạt động. Chỉ chạy trên database có tên kết thúc `_test` hoặc `_integration_test`; tuyệt đối không trỏ test vào DB thật.
-- Chưa thử giao diện sáng/tối/375px bằng trình duyệt vì Web và DB test chưa chạy. Xem [review.md](review.md) để biết các bước còn cần xác nhận trước khi gộp nhánh.
+- Sau khi gộp `master` và sửa lỗi: build PASS; Domain 151, Application 2968, Infrastructure 747 (1 bỏ qua), Web 1087, tất cả PASS trên DB test.
+- Trình duyệt: Admin và nhân viên, sáng, tối, 1440px và 375px. Chi tiết ở [review.md](review.md).
+- Chưa chạy: tải ảnh chứng từ lên Cloudinary thật; hỏi trợ lý AI với khóa thật.
 
 Ba điểm người dùng đã chốt ngày 09/12/2026, trước khi viết spec:
 

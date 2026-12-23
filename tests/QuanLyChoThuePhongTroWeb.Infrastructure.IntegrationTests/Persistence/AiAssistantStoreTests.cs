@@ -262,12 +262,15 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
             db.PhieuChis.AddRange(
                 Expense(w.BranchA, 400_000m, RevenueFrom),
                 Expense(w.BranchB, 9_000m, RevenueFrom, cancelled: true),
-                Expense(w.BranchB, 50_000m, new DateTime(2001, 2, 28, 16, 59, 0, DateTimeKind.Utc)));
+                Expense(w.BranchB, 50_000m, new DateTime(2001, 2, 28, 16, 59, 0, DateTimeKind.Utc)),
+                // 23:59 ngày 31/3 giờ VN còn thuộc tháng 3; 00:00 ngày 1/4 giờ VN thì không.
+                Expense(w.BranchA, 30_000m, new DateTime(2001, 3, 31, 16, 59, 0, DateTimeKind.Utc)),
+                Expense(w.BranchA, 5_000m, new DateTime(2001, 3, 31, 17, 0, 0, DateTimeKind.Utc)));
             await db.SaveChangesAsync();
 
             var store = new AiAssistantStore(db);
             var onlyA = await store.GetProfitByBranchAsync(3, 2001, A(w));
-            Assert.Equal(-50_000m, Assert.Single(onlyA).LoiNhuan); // 350k đã thu, 400k đã chi
+            Assert.Equal(-80_000m, Assert.Single(onlyA).LoiNhuan); // 350k đã thu, 430k đã chi
             var all = await store.GetProfitByBranchAsync(3, 2001, new[] { w.BranchA.ChiNhanhId, w.BranchB.ChiNhanhId });
             Assert.Equal(0m, all.Single(x => x.ChiNhanhId == w.BranchB.ChiNhanhId).ChiPhi);
             Assert.Empty(await store.GetProfitByBranchAsync(3, 2001, Array.Empty<int>()));

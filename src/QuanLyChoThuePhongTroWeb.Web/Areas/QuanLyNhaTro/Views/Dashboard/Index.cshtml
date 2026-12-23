@@ -139,18 +139,18 @@
         @if (laAdmin)
         {
             <div class="col-6 col-lg-3">
-                <a id="cardChiPhi" href="@Model.LinkLoiNhuanKy" class="card card-sm card-link h-100" aria-label="Mở báo cáo chi phí tháng @ky">
+                <a id="cardChiPhi" href="@Model.LinkLoiNhuanKy" class="card card-sm card-link h-100" aria-label="Mở báo cáo chi phí @ky">
                     <div class="card-body">
-                        <div class="dashboard-o-nhan is-wait" id="kpiChiPhiTitle">Chi phí tháng @ky</div>
+                        <div class="dashboard-o-nhan is-wait" id="kpiChiPhiTitle">Chi phí @ky</div>
                         <div class="h2 mb-0 fw-bold num-tabular dashboard-kpi-value" id="statChiPhi">@TienTe.DinhDang(Model.ChiPhiThangNay ?? 0m)</div>
                         <div class="small text-secondary">Phiếu chi chưa hủy, theo ngày chi</div>
                     </div>
                 </a>
             </div>
             <div class="col-6 col-lg-3">
-                <a id="cardLoiNhuan" href="@Model.LinkLoiNhuanKy" class="card card-sm card-link h-100" aria-label="Mở báo cáo lợi nhuận tháng @ky">
+                <a id="cardLoiNhuan" href="@Model.LinkLoiNhuanKy" class="card card-sm card-link h-100" aria-label="Mở báo cáo lợi nhuận @ky">
                     <div class="card-body">
-                        <div class="dashboard-o-nhan @(Model.LoiNhuanThangNay < 0 ? "is-bad" : "is-ok")" id="kpiLoiNhuanTitle">@(Model.LoiNhuanThangNay < 0 ? "Lỗ" : "Lợi nhuận") tháng @ky</div>
+                        <div class="dashboard-o-nhan @(Model.LoiNhuanThangNay < 0 ? "is-bad" : "is-ok")" id="kpiLoiNhuanTitle">@(Model.LoiNhuanThangNay < 0 ? "Lỗ" : "Lợi nhuận") @ky</div>
                         <div class="h2 mb-0 fw-bold num-tabular dashboard-kpi-value" id="statLoiNhuan">@TienTe.DinhDang(Model.LoiNhuanThangNay ?? 0m)</div>
                         <div class="small text-secondary">Thực thu theo ngày thanh toán trừ chi phí</div>
                     </div>

@@ -460,7 +460,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.Services
 
             if (request.SoTien <= 0 || !InvoiceMoney.IsWholeVnd(request.SoTien))
             {
-                return "Số tiền phải là số đồng nguyên lớn hơn 0.";
+                return "Số tiền phải là số nguyên VND lớn hơn 0.";
             }
 
             if (request.SoTien >= SoTienToiDa)

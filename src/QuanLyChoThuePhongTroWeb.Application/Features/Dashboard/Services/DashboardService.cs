@@ -86,7 +86,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.Services
                 if (selectedMonth is >= 1 and <= 12 && selectedYear is >= 2000 and <= 2100)
                 {
                     var tuUtc = DateTime.SpecifyKind(new DateTime(selectedYear, selectedMonth, 1), DateTimeKind.Utc).AddHours(-7);
-                    var denUtc = tuUtc.AddMonths(1);
+                    // Cộng tháng trên lịch Việt Nam rồi mới đổi sang UTC; cộng trên mốc UTC sẽ hụt ngày cuối tháng.
+                    var denUtc = DateTime.SpecifyKind(new DateTime(selectedYear, selectedMonth, 1).AddMonths(1), DateTimeKind.Utc).AddHours(-7);
                     var (thucThu, chiPhi) = await _store.GetThuChiThangAsync(branchId, tuUtc, denUtc, allowed);
                     model.ChiPhiThangNay = chiPhi;
                     model.LoiNhuanThangNay = thucThu - chiPhi;

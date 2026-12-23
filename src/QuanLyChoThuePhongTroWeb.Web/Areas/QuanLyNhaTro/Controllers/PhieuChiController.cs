@@ -77,7 +77,7 @@ public sealed class PhieuChiController(IPhieuChiService phieuChi, IPhongTroServi
     private async Task<IActionResult> Luu(PhieuChiFormModel form, int? id, CancellationToken ct)
     {
         if (!VietnamTime.TryParseToUtc(form.NgayChi, out var ngayChiUtc))
-            return BadRequest(new { message = "Nhập ngày chi theo giờ Việt Nam." });
+            return BadRequest(new { message = "Ngày chi không hợp lệ." });
 
         var request = new PhieuChiReq
         {

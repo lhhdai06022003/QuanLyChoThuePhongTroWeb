@@ -146,6 +146,75 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
             await tx.RollbackAsync();
         }
 
+        // ----- Lợi nhuận -----
+
+        [Fact]
+        public async Task LoiNhuan_ThucThu_GomTheoThangVietNam_BoDongXoaVaHoaDonXoa()
+        {
+            await using var db = _fixture.CreateDbContext();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var w = await NewWorldAsync(db);
+            const TrangThaiHoaDon daTra = TrangThaiHoaDon.DaThanhToan;
+            var invA = await w.Seed.InvoiceAsync(await NewContractAsync(w, w.A), TrangThaiPhatHanhHoaDon.DaGui, daTra, 1_000m, null, month: 1, year: 2004);
+            var invB = await w.Seed.InvoiceAsync(await NewContractAsync(w, w.B), TrangThaiPhatHanhHoaDon.DaGui, daTra, 1_000m, null, month: 1, year: 2004);
+            var invXoa = await w.Seed.InvoiceAsync(await NewContractAsync(w, w.A), TrangThaiPhatHanhHoaDon.DaGui, daTra, 1_000m, null, deleted: true, month: 1, year: 2004);
+
+            // 23:30 ngày 31/3 giờ VN thuộc tháng 3; 00:00 ngày 1/4 giờ VN thuộc tháng 4.
+            await AddLedgerAsync(db, invA, 100m, PhuongThucThanhToan.TienMat, "T3", "", new DateTime(2004, 3, 31, 16, 30, 0, DateTimeKind.Utc));
+            await AddLedgerAsync(db, invA, 20m, PhuongThucThanhToan.CanTruTienCoc, "COC", "", Utc(2004, 3, 10));
+            await AddLedgerAsync(db, invA, 300m, PhuongThucThanhToan.TienMat, "T4", "", new DateTime(2004, 3, 31, 17, 0, 0, DateTimeKind.Utc));
+            await AddLedgerAsync(db, invA, 999m, PhuongThucThanhToan.TienMat, "XOA", "", Utc(2004, 3, 10), deleted: true);
+            await AddLedgerAsync(db, invXoa, 888m, PhuongThucThanhToan.TienMat, "HDX", "", Utc(2004, 3, 10));
+            await AddLedgerAsync(db, invB, 7m, PhuongThucThanhToan.TienMat, "B", "", Utc(2004, 3, 10));
+
+            var store = new BaoCaoStore(db);
+            var tu = new DateTime(2004, 2, 29, 17, 0, 0, DateTimeKind.Utc);
+            var den = new DateTime(2004, 4, 30, 17, 0, 0, DateTimeKind.Utc);
+            var rows = await store.GetThucThuLoiNhuanAsync(w.A.ChiNhanhId, null, tu, den);
+
+            Assert.Equal(new[] { (3, 120m), (4, 300m) }, rows.OrderBy(r => r.Thang).Select(r => (r.Thang, r.SoTien)));
+            Assert.All(rows, r => Assert.Equal((2004, w.A.ChiNhanhId), (r.Nam, r.ChiNhanhId)));
+            Assert.Equal(7m, Assert.Single(await store.GetThucThuLoiNhuanAsync(null, new[] { w.B.ChiNhanhId }, tu, den)).SoTien);
+            Assert.Empty(await store.GetThucThuLoiNhuanAsync(null, Array.Empty<int>(), tu, den));
+            await tx.RollbackAsync();
+        }
+
+        [Fact]
+        public async Task LoiNhuan_ChiPhi_GomTheoThangVietNamVaDanhMuc_BoPhieuHuy()
+        {
+            await using var db = _fixture.CreateDbContext();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var w = await NewWorldAsync(db);
+            var user = new NguoiDung { TenDangNhap = "bc_ln_" + Guid.NewGuid().ToString("N")[..8], MatKhauHash = "test", Role = Role.Admin };
+            db.NguoiDungs.Add(user);
+            await db.SaveChangesAsync();
+            PhieuChi Chi(ChiNhanh cn, DanhMucChiPhi danhMuc, decimal soTien, DateTime ngayChiUtc, bool huy = false) => new()
+            {
+                MaPhieu = "PC-BC", ChiNhanhId = cn.ChiNhanhId, DanhMuc = danhMuc, SoTien = soTien, NgayChi = ngayChiUtc,
+                NoiDung = "Test", HinhThucChi = HinhThucChi.TienMat, NguoiTaoId = user.NguoiDungId, NgayTao = ngayChiUtc, IsDeleted = huy
+            };
+            db.PhieuChis.AddRange(
+                Chi(w.A, DanhMucChiPhi.DienNuoc, 100m, new DateTime(2004, 3, 31, 16, 30, 0, DateTimeKind.Utc)),
+                Chi(w.A, DanhMucChiPhi.DienNuoc, 50m, Utc(2004, 3, 10)),
+                Chi(w.A, DanhMucChiPhi.Luong, 70m, Utc(2004, 3, 10)),
+                Chi(w.A, DanhMucChiPhi.DienNuoc, 300m, new DateTime(2004, 3, 31, 17, 0, 0, DateTimeKind.Utc)),
+                Chi(w.A, DanhMucChiPhi.DienNuoc, 999m, Utc(2004, 3, 10), huy: true),
+                Chi(w.B, DanhMucChiPhi.Khac, 7m, Utc(2004, 3, 10)));
+            await db.SaveChangesAsync();
+
+            var store = new BaoCaoStore(db);
+            var tu = new DateTime(2004, 2, 29, 17, 0, 0, DateTimeKind.Utc);
+            var den = new DateTime(2004, 4, 30, 17, 0, 0, DateTimeKind.Utc);
+            var rows = await store.GetChiPhiLoiNhuanAsync(w.A.ChiNhanhId, null, tu, den);
+
+            Assert.Equal(
+                new[] { (3, DanhMucChiPhi.DienNuoc, 2, 150m), (3, DanhMucChiPhi.Luong, 1, 70m), (4, DanhMucChiPhi.DienNuoc, 1, 300m) },
+                rows.OrderBy(r => r.Thang).ThenBy(r => r.DanhMuc).Select(r => (r.Thang, r.DanhMuc, r.SoPhieu, r.SoTien)));
+            Assert.Equal(7m, Assert.Single(await store.GetChiPhiLoiNhuanAsync(null, new[] { w.B.ChiNhanhId }, tu, den)).SoTien);
+            Assert.Empty(await store.GetChiPhiLoiNhuanAsync(null, Array.Empty<int>(), tu, den));
+            await tx.RollbackAsync();
+        }
+
         [Fact]
         public async Task TienCocDangGiu_ChiTinhHopDongDangHoatDongChuaXoa()
         {

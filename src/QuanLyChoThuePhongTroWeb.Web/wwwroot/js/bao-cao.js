@@ -71,15 +71,16 @@
 
     // ----- DOM helpers -----
 
-    function veThe(id, items) {
+    // cot: lớp cột của mỗi thẻ (mặc định 6 thẻ một hàng); it.xau = true thì số hiện màu đỏ.
+    function veThe(id, items, cot) {
         var host = document.getElementById(id);
         $(host).empty();
         items.forEach(function (it) {
-            var col = tao('div', 'col-6 col-md-4 col-xl-2');
+            var col = tao('div', cot || 'col-6 col-md-4 col-xl-2');
             var card = tao('div', 'card h-100');
             var body = tao('div', 'card-body');
             body.appendChild(tao('div', 'subheader', it.label));
-            var val = tao('div', 'h2 mb-1');
+            var val = tao('div', 'h2 mb-1' + (it.xau ? ' text-danger' : ''));
             if (it.href) {
                 var a = tao('a', null, it.value);
                 a.href = it.href;
@@ -398,9 +399,9 @@
         veThe('cards-loi-nhuan', [
             { label: 'Thực thu', value: tien(d.thucThu) },
             { label: 'Chi phí', value: tien(d.chiPhi) },
-            { label: Number(d.loiNhuan) < 0 ? 'Lỗ' : 'Lợi nhuận', value: tien(d.loiNhuan) },
+            { label: Number(d.loiNhuan) < 0 ? 'Lỗ' : 'Lợi nhuận', value: tien(d.loiNhuan), xau: Number(d.loiNhuan) < 0 },
             { label: 'Tỷ suất lợi nhuận', value: tyLe(d.tySuat) }
-        ]);
+        ], 'col-sm-6 col-xl-3');
         var m = mauTheme();
         veBieuDo('loi-nhuan', 'chart-loi-nhuan', {
             type: 'bar',

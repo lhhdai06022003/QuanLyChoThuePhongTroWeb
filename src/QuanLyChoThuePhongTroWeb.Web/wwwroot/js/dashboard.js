@@ -320,12 +320,12 @@
             datLink('cardPhongDangNo', links.phongDangNo);
             if (res.coXemDoanhThu) {
                 datLink('cardDaThu', links.daThuKy, 'Mở báo cáo doanh thu của kỳ ' + ky);
-                datLink('cardChiPhi', links.loiNhuanKy, 'Mở báo cáo chi phí tháng ' + ky);
-                datLink('cardLoiNhuan', links.loiNhuanKy, 'Mở báo cáo lợi nhuận tháng ' + ky);
-                $('#kpiChiPhiTitle').text('Chi phí tháng ' + ky);
+                datLink('cardChiPhi', links.loiNhuanKy, 'Mở báo cáo chi phí ' + ky);
+                datLink('cardLoiNhuan', links.loiNhuanKy, 'Mở báo cáo lợi nhuận ' + ky);
+                $('#kpiChiPhiTitle').text('Chi phí ' + ky);
                 $('#statChiPhi').text(dinhDangTien(res.chiPhiThangNay));
                 var lo = Number(res.loiNhuanThangNay) < 0;
-                $('#kpiLoiNhuanTitle').text((lo ? 'Lỗ' : 'Lợi nhuận') + ' tháng ' + ky)
+                $('#kpiLoiNhuanTitle').text((lo ? 'Lỗ' : 'Lợi nhuận') + ' ' + ky)
                     .toggleClass('is-bad', lo).toggleClass('is-ok', !lo);
                 $('#statLoiNhuan').text(dinhDangTien(res.loiNhuanThangNay));
                 datLink('linkBaoCaoNam', links.baoCaoNam, 'Mở báo cáo doanh thu năm ' + year);

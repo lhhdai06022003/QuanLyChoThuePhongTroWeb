@@ -9,7 +9,7 @@
     <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
         <div>
             <h1 class="page-title">Phiếu chi</h1>
-            <p class="text-secondary mb-0">Ghi lại tiền đã chi để biết tháng này nhà trọ còn lại bao nhiêu.</p>
+            <p class="text-secondary mb-0">Ghi các khoản chi để theo dõi chi phí của từng chi nhánh.</p>
         </div>
         <button type="button" class="btn btn-primary" id="expenseAdd"><i class="ti ti-plus me-1" aria-hidden="true"></i> Ghi phiếu chi</button>
     </header>
@@ -25,7 +25,7 @@
             <div class="row g-3 align-items-end">
                 <div class="col-12 col-md-3">
                     <label class="form-label" for="expenseBranch">Chi nhánh</label>
-                    <select class="form-select" id="expenseBranch"><option value="0">Tất cả chi nhánh được xem</option>
+                    <select class="form-select" id="expenseBranch"><option value="0">Tất cả chi nhánh</option>
                         @foreach (var branch in Model.ChiNhanhs) { <option value="@branch.Value">@branch.Text</option> }
                     </select>
                 </div>
@@ -35,7 +35,7 @@
                 </div>
                 <div class="col-6 col-md-3">
                     <label class="form-label" for="expenseCategory">Danh mục</label>
-                    <select class="form-select" id="expenseCategory"><option value="">Mọi danh mục</option>
+                    <select class="form-select" id="expenseCategory"><option value="">Tất cả danh mục</option>
                         @foreach (var item in PhieuChiNhan.DanhMucs) { <option value="@item.Value">@item.Text</option> }
                     </select>
                 </div>
@@ -50,13 +50,13 @@
 
     <details class="card mb-3" id="expenseIncidentBox">
         <summary class="card-header expense-summary-toggle">Sự cố đã sửa nhưng chưa ghi phiếu chi <span id="expenseIncidentCount" class="badge bg-azure-lt ms-2">0</span></summary>
-        <div class="card-body p-0"><div class="table-responsive"><table class="table table-vcenter card-table mb-0">
+        <div class="card-body p-0"><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table mb-0">
             <thead><tr><th>Phòng</th><th>Sự cố</th><th>Ngày xử lý</th><th class="text-end">Chi phí</th><th></th></tr></thead>
             <tbody id="expenseIncidents"><tr><td colspan="5" class="text-secondary">Đang tải gợi ý…</td></tr></tbody>
         </table></div></div>
     </details>
 
-    <div class="card"><div class="table-responsive"><table id="expenseTable" class="table table-vcenter table-hover card-table w-100">
+    <div class="card"><div class="table-responsive ts-cuon-ngang"><table id="expenseTable" class="table table-vcenter table-hover card-table w-100">
         <thead><tr><th>Mã phiếu</th><th>Ngày chi</th><th>Chi nhánh / phòng</th><th>Danh mục</th><th>Nội dung</th><th class="text-end">Số tiền</th><th>Hình thức</th><th>Người ghi</th><th class="text-end">Thao tác</th></tr></thead>
         <tbody></tbody>
     </table></div></div>
@@ -80,7 +80,7 @@
                     @foreach (var item in PhieuChiNhan.DanhMucs) { <option value="@item.Value">@item.Text</option> }
                 </select></div>
                 <div class="col-12 col-md-6"><label class="form-label" for="expenseAmount">Số tiền (đồng)</label><input class="form-control" name="SoTien" id="expenseAmount" type="number" min="1" step="1" required /></div>
-                <div class="col-12 col-md-6"><label class="form-label" for="expenseDate">Ngày chi, giờ Việt Nam</label><input class="form-control" name="NgayChi" id="expenseDate" type="datetime-local" required /></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseDateText">Ngày chi, giờ Việt Nam</label><input class="form-control" name="NgayChi" id="expenseDate" type="datetime-local" required /></div>
                 <div class="col-12 col-md-6"><label class="form-label" for="expenseMethod">Hình thức chi</label><select class="form-select" name="HinhThucChi" id="expenseMethod">
                     @foreach (var item in PhieuChiNhan.HinhThucs) { <option value="@item.Value">@item.Text</option> }
                 </select></div>

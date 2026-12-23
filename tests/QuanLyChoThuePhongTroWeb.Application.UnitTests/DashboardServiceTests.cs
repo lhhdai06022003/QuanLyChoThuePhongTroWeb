@@ -93,6 +93,27 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             Assert.Null(_store.LastAllowedBranchIds);
         }
 
+        // Cuối tháng phải tính trên lịch Việt Nam rồi mới đổi sang UTC: cộng tháng trên mốc UTC đã lùi 7 giờ
+        // sẽ bỏ sót ngày cuối của tháng 5, 7, 10, 12 và ba ngày cuối tháng 3.
+        [Theory]
+        [InlineData(2026, 3)]
+        [InlineData(2026, 5)]
+        [InlineData(2026, 10)]
+        [InlineData(2026, 12)]
+        [InlineData(2028, 2)]
+        public async Task Admin_ChiPhiLoiNhuan_LayTronThangGioVietNam(int nam, int thang)
+        {
+            DatAdmin();
+
+            await _service.GetDashboardDataAsync(1, null, nam, thang);
+
+            var (tuUtc, denUtc) = _store.LastThuChiThangArgs!.Value;
+            Assert.Equal(new DateTime(nam, thang, 1), tuUtc.AddHours(7));
+            Assert.Equal(new DateTime(nam, thang, 1).AddMonths(1), denUtc.AddHours(7));
+            Assert.Equal(DateTimeKind.Utc, tuUtc.Kind);
+            Assert.Equal(DateTimeKind.Utc, denUtc.Kind);
+        }
+
         [Fact]
         public async Task ScopeNull_NhuNhanVienKhongChiNhanh_FailClosed()
         {

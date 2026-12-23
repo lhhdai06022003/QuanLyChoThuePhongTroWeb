@@ -225,7 +225,8 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
         public async Task<IReadOnlyList<AiBranchProfitRow>> GetProfitByBranchAsync(int thang, int nam, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default)
         {
             var tuUtc = DateTime.SpecifyKind(new DateTime(nam, thang, 1), DateTimeKind.Utc).AddHours(-7);
-            var denUtc = tuUtc.AddMonths(1);
+            // Cộng tháng trên lịch Việt Nam rồi mới đổi sang UTC; cộng trên mốc UTC sẽ hụt ngày cuối tháng.
+            var denUtc = DateTime.SpecifyKind(new DateTime(nam, thang, 1).AddMonths(1), DateTimeKind.Utc).AddHours(-7);
             var thuQuery = _context.LichSuThanhToans.AsNoTracking()
                 .Where(l => !l.IsDeleted && !l.HoaDon.IsDeleted && l.NgayThanhToan >= tuUtc && l.NgayThanhToan < denUtc);
             var chiQuery = _context.PhieuChis.AsNoTracking()
