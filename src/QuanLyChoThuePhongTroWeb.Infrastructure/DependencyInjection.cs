@@ -55,6 +55,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence.IMeterImageStore, Persistence.Features.MeterImageStore>();
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence.IMeterImageQueryStore, Persistence.Features.MeterImageQueryStore>();
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.LichSuThanhToans.Persistence.ILichSuThanhToanStore, Persistence.Features.LichSuThanhToanStore>();
+            services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.Persistence.IPhieuChiStore, Persistence.Features.PhieuChiStore>();
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.Persistence.IDashboardStore, Persistence.Features.DashboardStore>();
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.ViecCanLam.Persistence.IViecCanLamStore, Persistence.Features.ViecCanLamStore>();
             services.AddScoped<QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Persistence.IBaoCaoStore, Persistence.Features.BaoCaoStore>();

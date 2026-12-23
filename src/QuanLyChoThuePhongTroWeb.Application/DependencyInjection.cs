@@ -15,6 +15,7 @@ using QuanLyChoThuePhongTroWeb.Application.Features.ThongBaos.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.ViecCanLam.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services;
+using QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.Services;
 using QuanLyChoThuePhongTroWeb.Application.Features.PublicRooms;
 using QuanLyChoThuePhongTroWeb.Application.Features.GuestAccounts;
 using QuanLyChoThuePhongTroWeb.Application.Features.Viewings;
@@ -96,6 +97,7 @@ namespace QuanLyChoThuePhongTroWeb.Application
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IViecCanLamService, ViecCanLamService>();
             services.AddScoped<IBaoCaoService, BaoCaoService>();
+            services.AddScoped<IPhieuChiService, PhieuChiService>();
 
             // AI assistant
             services.AddScoped<Features.GuestAssistant.IGuestAssistantService, Features.GuestAssistant.GuestAssistantService>();

@@ -1,4 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using System.Linq;
+using QuanLyChoThuePhongTroWeb.Application.Common.Models;
+using QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.DTOs;
 using QuanLyChoThuePhongTroWeb.Domain.Entities;
 using QuanLyChoThuePhongTroWeb.Domain.Enums;
 using QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Fixtures;
@@ -10,6 +13,58 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence;
 [Collection("PostgreSqlCollection")]
 public sealed class PhieuChiSchemaTests(PostgreSqlFixture fixture)
 {
+    [Fact]
+    public async Task Store_LocTheoThangVietNam_ChiNhanh_VaBoPhieuHuy()
+    {
+        await using var context = fixture.CreateDbContext();
+        await using var tx = await context.Database.BeginTransactionAsync();
+        var world = await SeedAsync(context);
+        var dau = NewPhieu(world, 100_000m, null);
+        dau.NgayChi = new DateTime(2026, 11, 30, 16, 30, 0, DateTimeKind.Utc);
+        var sau = NewPhieu(world, 200_000m, null);
+        sau.NgayChi = new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc);
+        var daHuy = NewPhieu(world, 300_000m, null);
+        daHuy.NgayChi = dau.NgayChi;
+        daHuy.Huy(world.User.NguoiDungId, "Ghi nhầm", DateTime.UtcNow);
+        context.PhieuChis.AddRange(dau, sau, daHuy);
+        await context.SaveChangesAsync();
+
+        var store = new QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features.PhieuChiStore(context);
+        var loc = new PhieuChiLoc
+        {
+            TuUtc = new DateTime(2026, 10, 31, 17, 0, 0, DateTimeKind.Utc),
+            DenUtc = new DateTime(2026, 11, 30, 17, 0, 0, DateTimeKind.Utc)
+        };
+        var rows = await store.GetDanhSachAsync(new DataTableRequest { Draw = 1, Start = 0, Length = 10 }, loc, new[] { world.Branch.ChiNhanhId });
+        Assert.Single(rows.data);
+        Assert.Equal(100_000m, rows.data.Single().SoTien);
+        var total = await store.GetTongAsync(loc, new[] { world.Branch.ChiNhanhId });
+        Assert.Equal(100_000m, total.TongTien);
+        Assert.Equal(0, (await store.GetTongAsync(loc, Array.Empty<int>())).SoPhieu);
+        await tx.RollbackAsync();
+    }
+
+    [Fact]
+    public async Task Store_GoiYSuCo_BienMatKhiCoPhieu_VaQuayLaiSauHuy()
+    {
+        await using var context = fixture.CreateDbContext();
+        await using var tx = await context.Database.BeginTransactionAsync();
+        var world = await SeedAsync(context);
+        var store = new QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features.PhieuChiStore(context);
+        var allowed = new[] { world.Branch.ChiNhanhId };
+        world.SuCo.CongVaoHoaDon = true;
+        await context.SaveChangesAsync();
+        Assert.Single(await store.GetGoiYSuCoAsync(0, allowed));
+        Assert.True((await store.GetGoiYSuCoAsync(0, allowed)).Single().KhachTraQuaHoaDon);
+        var phieu = NewPhieu(world, 500_000m, world.SuCo);
+        context.PhieuChis.Add(phieu);
+        await context.SaveChangesAsync();
+        Assert.Empty(await store.GetGoiYSuCoAsync(0, allowed));
+        phieu.Huy(world.User.NguoiDungId, "Ghi nhầm", DateTime.UtcNow);
+        await context.SaveChangesAsync();
+        Assert.Single(await store.GetGoiYSuCoAsync(0, allowed));
+        await tx.RollbackAsync();
+    }
     [Fact]
     public async Task PhieuChi_IsSavedWithAllFields()
     {
