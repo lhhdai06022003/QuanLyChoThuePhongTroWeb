@@ -1,0 +1,105 @@
+@using QuanLyChoThuePhongTroWeb.Application.Features.PhieuChis.Services
+@model QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.PhieuChiPageModel
+@{
+    ViewData["Title"] = "Phiếu chi";
+    var thangNay = DateTime.UtcNow.AddHours(7).ToString("yyyy-MM");
+}
+
+<div class="container-xl py-4 expense-page" data-url="@Url.Action("Index", "PhieuChi", new { area = "QuanLyNhaTro" })">
+    <header class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+        <div>
+            <h1 class="page-title">Phiếu chi</h1>
+            <p class="text-secondary mb-0">Ghi lại tiền đã chi để biết tháng này nhà trọ còn lại bao nhiêu.</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="expenseAdd"><i class="ti ti-plus me-1" aria-hidden="true"></i> Ghi phiếu chi</button>
+    </header>
+
+    <div class="expense-summary mb-3" role="status" aria-live="polite">
+        <div><span class="expense-summary-label">Tổng chi theo bộ lọc</span><strong id="expenseTotal">—</strong></div>
+        <div><span class="expense-summary-label">Số phiếu</span><strong id="expenseCount">—</strong></div>
+        <p class="mb-0">Phiếu đã hủy không tính vào tổng, kể cả khi bạn chọn hiện chúng trong bảng.</p>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="expenseBranch">Chi nhánh</label>
+                    <select class="form-select" id="expenseBranch"><option value="0">Tất cả chi nhánh được xem</option>
+                        @foreach (var branch in Model.ChiNhanhs) { <option value="@branch.Value">@branch.Text</option> }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="expenseMonth">Tháng</label>
+                    <input class="form-control" id="expenseMonth" type="month" value="@thangNay" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" for="expenseCategory">Danh mục</label>
+                    <select class="form-select" id="expenseCategory"><option value="">Mọi danh mục</option>
+                        @foreach (var item in PhieuChiNhan.DanhMucs) { <option value="@item.Value">@item.Text</option> }
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label" for="expenseSearch">Nội dung hoặc mã phiếu</label>
+                    <input class="form-control" id="expenseSearch" type="search" placeholder="Ví dụ: tiền điện tháng 11" />
+                </div>
+            </div>
+            <label class="form-check mt-3 mb-0"><input class="form-check-input" id="expenseShowVoided" type="checkbox" /><span class="form-check-label">Hiện phiếu đã hủy để đối chiếu</span></label>
+        </div>
+    </div>
+
+    <details class="card mb-3" id="expenseIncidentBox">
+        <summary class="card-header expense-summary-toggle">Sự cố đã sửa nhưng chưa ghi phiếu chi <span id="expenseIncidentCount" class="badge bg-azure-lt ms-2">0</span></summary>
+        <div class="card-body p-0"><div class="table-responsive"><table class="table table-vcenter card-table mb-0">
+            <thead><tr><th>Phòng</th><th>Sự cố</th><th>Ngày xử lý</th><th class="text-end">Chi phí</th><th></th></tr></thead>
+            <tbody id="expenseIncidents"><tr><td colspan="5" class="text-secondary">Đang tải gợi ý…</td></tr></tbody>
+        </table></div></div>
+    </details>
+
+    <div class="card"><div class="table-responsive"><table id="expenseTable" class="table table-vcenter table-hover card-table w-100">
+        <thead><tr><th>Mã phiếu</th><th>Ngày chi</th><th>Chi nhánh / phòng</th><th>Danh mục</th><th>Nội dung</th><th class="text-end">Số tiền</th><th>Hình thức</th><th>Người ghi</th><th class="text-end">Thao tác</th></tr></thead>
+        <tbody></tbody>
+    </table></div></div>
+
+    <form id="expenseTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+</div>
+
+<div class="modal fade" id="expenseModal" tabindex="-1" aria-labelledby="expenseModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title" id="expenseModalTitle">Ghi phiếu chi</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+        <form id="expenseForm" enctype="multipart/form-data">
+            <div class="modal-body"><div class="row g-3">
+                <input type="hidden" name="YeuCauSuCoId" id="expenseIncidentId" />
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseFormBranch">Chi nhánh</label><select class="form-select" name="ChiNhanhId" id="expenseFormBranch" required>
+                    <option value="">Chọn chi nhánh</option>@foreach (var branch in Model.ChiNhanhs) { <option value="@branch.Value">@branch.Text</option> }
+                </select></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseRoom">Phòng (nếu có)</label><select class="form-select" name="PhongTroId" id="expenseRoom"><option value="">Không gắn phòng</option>
+                    @foreach (var room in Model.Phongs) { <option value="@room.PhongTroId" data-branch="@room.ChiNhanhId">@room.SoPhong</option> }
+                </select></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseFormCategory">Danh mục</label><select class="form-select" name="DanhMuc" id="expenseFormCategory" required>
+                    @foreach (var item in PhieuChiNhan.DanhMucs) { <option value="@item.Value">@item.Text</option> }
+                </select></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseAmount">Số tiền (đồng)</label><input class="form-control" name="SoTien" id="expenseAmount" type="number" min="1" step="1" required /></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseDate">Ngày chi, giờ Việt Nam</label><input class="form-control" name="NgayChi" id="expenseDate" type="datetime-local" required /></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="expenseMethod">Hình thức chi</label><select class="form-select" name="HinhThucChi" id="expenseMethod">
+                    @foreach (var item in PhieuChiNhan.HinhThucs) { <option value="@item.Value">@item.Text</option> }
+                </select></div>
+                <div class="col-12"><label class="form-label" for="expenseDescription">Nội dung</label><textarea class="form-control" name="NoiDung" id="expenseDescription" rows="2" maxlength="500" required placeholder="Ví dụ: Trả tiền sửa khóa phòng 203"></textarea></div>
+                <div class="col-12"><label class="form-label" for="expenseProof">Ảnh hóa đơn hoặc biên nhận (không bắt buộc)</label><input class="form-control" name="AnhChungTu" id="expenseProof" type="file" accept="image/jpeg,image/png,image/webp" /><div class="form-hint">Một ảnh JPG, PNG hoặc WebP, tối đa 5 MB.</div></div>
+                <div class="col-12 d-none" id="expenseReasonBox"><label class="form-label" for="expenseReason">Lý do sửa</label><textarea class="form-control" name="LyDoSua" id="expenseReason" rows="2" maxlength="500"></textarea></div>
+            </div></div>
+            <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Đóng</button><button class="btn btn-primary" type="submit" id="expenseSave">Lưu phiếu chi</button></div>
+        </form>
+    </div></div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/select2/4.0.13/css/select2.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/flatpickr/4.6.13/flatpickr.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/phieu-chi.css" asp-append-version="true" />
+}
+@section ThuVienScripts {
+    <partial name="_Select2Js" />
+    <partial name="_FlatpickrJs" />
+}
+@section Scripts { <script src="~/js/phieu-chi.js" asp-append-version="true"></script> }

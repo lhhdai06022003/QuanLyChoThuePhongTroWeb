@@ -3,6 +3,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.PhongTros.DTOs
     public sealed record PhongTroListItemDto
     {
         public int PhongTroId { get; init; }
+        public int ChiNhanhId { get; init; }
         public string? TenChiNhanh { get; init; }
         public string SoPhong { get; init; } = string.Empty;
         public int TangLau { get; init; }

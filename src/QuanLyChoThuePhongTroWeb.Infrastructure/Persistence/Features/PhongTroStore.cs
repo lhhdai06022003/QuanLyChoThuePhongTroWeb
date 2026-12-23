@@ -43,6 +43,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 .Select(p => new PhongTroListItemDto
                 {
                     PhongTroId = p.PhongTroId,
+                    ChiNhanhId = p.ChiNhanhId,
                     TenChiNhanh = p.ChiNhanh.TenChiNhanh,
                     SoPhong = p.SoPhong,
                     TangLau = p.TangLau,

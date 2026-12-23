@@ -21,7 +21,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         {
             "/Home/Index", "/QuanLyNhaTro/ViecCanLam",
             "/PhongTros/QuanLyPhongTro", "/QuanLyNhaTro/QuanLyNguoiThue", "/QuanLyNhaTro/QuanLyHopDong",
-            "/QuanLyNhaTro/ChotDienNuoc", "/QuanLyNhaTro/QuanLyHoaDon", "/QuanLyNhaTro/DoiChieuThanhToan", "/QuanLyNhaTro/LichSuThanhToan",
+            "/QuanLyNhaTro/ChotDienNuoc", "/QuanLyNhaTro/QuanLyHoaDon", "/QuanLyNhaTro/DoiChieuThanhToan", "/QuanLyNhaTro/LichSuThanhToan", "/QuanLyNhaTro/PhieuChi",
             "/QuanLyNhaTro/TinPhong", "/QuanLyNhaTro/LichXemPhong", "/QuanLyNhaTro/GiuCho",
             "/QuanLyNhaTro/YeuCauSuCo", "/QuanLyNhaTro/BaoCao",
             "/QuanLyNhaTro/QuanLyDichVu", "/QuanLyNhaTro/DieuKhoanMau"

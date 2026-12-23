@@ -1,0 +1,24 @@
+.expense-page { --expense-ink: #243044; --expense-line: #dce4ec; }
+.expense-page .page-title { font-weight: 700; letter-spacing: -.025em; }
+.expense-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: 1.15rem 1.4rem; border: 1px solid var(--expense-line); border-left: 4px solid #206bc4; border-radius: .5rem; background: var(--tblr-bg-surface, #fff); }
+.expense-summary > div { display: grid; gap: .15rem; min-width: 9rem; }
+.expense-summary-label { color: var(--tblr-secondary, #66758c); font-size: .86rem; }
+.expense-summary strong { color: var(--expense-ink); font-size: 1.55rem; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.expense-summary p { margin-left: auto; max-width: 25rem; color: var(--tblr-secondary, #66758c); font-size: .83rem; line-height: 1.45; }
+.expense-summary-toggle { cursor: pointer; font-weight: 600; list-style-position: inside; }
+.expense-page .table { font-size: .9rem; }
+.expense-page .expense-money { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.expense-page .expense-voided { opacity: .7; }
+.expense-page .expense-voided .expense-money { text-decoration: line-through; }
+.expense-page .expense-content { min-width: 12rem; max-width: 24rem; white-space: normal; }
+.expense-page .expense-actions { white-space: nowrap; }
+.expense-page .expense-actions .btn { margin-left: .25rem; }
+.expense-page .select2-container .select2-selection--single { height: 2.25rem; padding: .28rem .5rem; border-color: var(--tblr-border-color); background: var(--tblr-bg-forms); }
+.expense-page .select2-container .select2-selection__rendered { color: var(--tblr-body-color); line-height: 1.6rem; }
+.expense-page .select2-container .select2-selection__arrow { height: 2.1rem; }
+.expense-page .select2-container--focus .select2-selection--single { border-color: #206bc4; box-shadow: 0 0 0 .15rem rgba(32, 107, 196, .16); }
+.expense-page :focus-visible, #expenseModal :focus-visible { outline: 2px solid #206bc4; outline-offset: 2px; }
+[data-bs-theme="dark"] .expense-page { --expense-ink: #e4eaf2; --expense-line: #425064; }
+[data-bs-theme="dark"] .select2-dropdown { background: #243044; color: #e4eaf2; border-color: #425064; }
+[data-bs-theme="dark"] .select2-search__field { background: #1d2635; color: #e4eaf2; }
+@media (max-width: 575.98px) { .expense-summary p { margin-left: 0; } .expense-page .table { min-width: 58rem; } }
