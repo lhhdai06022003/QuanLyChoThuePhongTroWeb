@@ -27,6 +27,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public (DateTime TuUtc, DateTime DenUtc, int? NguoiXacNhanId)? LastTienMatArgs { get; private set; }
         public List<DashboardTienMatNguoiDto> TienMat { get; } = new();
         public List<DashboardInvoiceStatDto> MonthlyStats { get; } = new();
+        public (decimal ThucThu, decimal ChiPhi) ThuChiThang { get; set; }
+        public int GetThuChiThangCalls { get; private set; }
         public List<DashboardRecentPaymentDto> RecentPayments { get; } = new();
         public DashboardCongNoDto CongNo { get; set; } = new();
 
@@ -53,6 +55,13 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         {
             GetInvoiceMonthlyStatsCalls++;
             return Task.FromResult<IReadOnlyList<DashboardInvoiceStatDto>>(MonthlyStats);
+        }
+
+        public Task<(decimal ThucThu, decimal ChiPhi)> GetThuChiThangAsync(int? branchId, DateTime tuUtc, DateTime denUtc, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default)
+        {
+            GetThuChiThangCalls++;
+            Ghi(branchId, allowedBranchIds);
+            return Task.FromResult(ThuChiThang);
         }
 
         public Task<DashboardCongNoDto> GetCongNoAsync(int? branchId, int year, int month, DateTime nowUtc, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default)

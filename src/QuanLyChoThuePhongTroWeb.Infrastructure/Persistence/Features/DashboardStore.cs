@@ -20,6 +20,26 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             _context = context;
         }
 
+        public async Task<(decimal ThucThu, decimal ChiPhi)> GetThuChiThangAsync(int? branchId, DateTime tuUtc, DateTime denUtc, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default)
+        {
+            var thu = _context.LichSuThanhToans.AsNoTracking()
+                .Where(l => !l.IsDeleted && !l.HoaDon.IsDeleted && l.NgayThanhToan >= tuUtc && l.NgayThanhToan < denUtc);
+            var chi = _context.PhieuChis.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.NgayChi >= tuUtc && p.NgayChi < denUtc);
+            if (branchId.HasValue)
+            {
+                thu = thu.Where(l => l.HoaDon.HopDong.PhongTro.ChiNhanhId == branchId.Value);
+                chi = chi.Where(p => p.ChiNhanhId == branchId.Value);
+            }
+            if (allowedBranchIds != null)
+            {
+                thu = thu.Where(l => allowedBranchIds.Contains(l.HoaDon.HopDong.PhongTro.ChiNhanhId));
+                chi = chi.Where(p => allowedBranchIds.Contains(p.ChiNhanhId));
+            }
+            return (await thu.SumAsync(l => (decimal?)l.SoTienThanhToan, cancellationToken) ?? 0m,
+                await chi.SumAsync(p => (decimal?)p.SoTien, cancellationToken) ?? 0m);
+        }
+
         public async Task<IReadOnlyList<BranchLookupItemDto>> GetActiveBranchesAsync(IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default)
         {
             var query = _context.ChiNhanhs.Where(c => !c.IsDeleted);

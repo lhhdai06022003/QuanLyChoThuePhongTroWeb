@@ -35,7 +35,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         private static readonly string[] IdChiAdmin =
         {
             "thuTienCard", "thuTienPhaiThu", "thuTienPhanTram", "thuTienThanh", "thuTienDoanDaThu", "thuTienDoanChoThu",
-            "statDoanhThu", "statDaThuO", "cardDaThu", "kpiDaThuTitle", "kpiDaThuNhan", "choDuyetCard", "choDuyetHd2", "choDuyetTongSo",
+            "statDoanhThu", "statDaThuO", "cardDaThu", "kpiDaThuTitle", "kpiDaThuNhan", "cardChiPhi", "statChiPhi", "cardLoiNhuan", "statLoiNhuan", "choDuyetCard", "choDuyetHd2", "choDuyetTongSo",
             "tienMatCard", "tienMatBang", "tienMatBody", "tienMatFoot", "tienMatTongKhoan", "tienMatTongTien", "tienMatKy",
             "viecToggle", "viecCanLamBody", "revenueBarChart", "linkBaoCaoNam", "chartYearText"
         };

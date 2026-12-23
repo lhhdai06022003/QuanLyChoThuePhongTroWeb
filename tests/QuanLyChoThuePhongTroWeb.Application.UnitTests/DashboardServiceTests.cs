@@ -38,6 +38,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             Assert.False(dto.CoXemDoanhThu);
             Assert.Null(dto.DoanhThuThangNay);
+            Assert.Null(dto.ChiPhiThangNay);
+            Assert.Null(dto.LoiNhuanThangNay);
+            Assert.Equal(0, _store.GetThuChiThangCalls);
             Assert.Null(dto.ChartData);
             Assert.Null(dto.ChartDataChoThu);
             Assert.Equal(0, _store.GetInvoiceMonthlyStatsCalls);
@@ -73,11 +76,15 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         public async Task Admin_XemDoanhThu_GoiTruyVanDoanhThuMotLan()
         {
             DatAdmin();
+            _store.ThuChiThang = (300_000m, 450_000m);
 
             var dto = await _service.GetDashboardDataAsync(1, null, 2026, 11);
 
             Assert.True(dto.CoXemDoanhThu);
             Assert.Equal(500_000m, dto.DoanhThuThangNay);
+            Assert.Equal(450_000m, dto.ChiPhiThangNay);
+            Assert.Equal(-150_000m, dto.LoiNhuanThangNay);
+            Assert.Equal(1, _store.GetThuChiThangCalls);
             Assert.Equal(1, _store.GetInvoiceMonthlyStatsCalls);
             Assert.Equal(1, _store.GetCongNoCalls);
             Assert.Equal(12, dto.ChartData!.Count);

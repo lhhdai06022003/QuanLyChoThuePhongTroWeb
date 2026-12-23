@@ -83,6 +83,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.Services
 
             if (laAdmin)
             {
+                if (selectedMonth is >= 1 and <= 12 && selectedYear is >= 2000 and <= 2100)
+                {
+                    var tuUtc = DateTime.SpecifyKind(new DateTime(selectedYear, selectedMonth, 1), DateTimeKind.Utc).AddHours(-7);
+                    var denUtc = tuUtc.AddMonths(1);
+                    var (thucThu, chiPhi) = await _store.GetThuChiThangAsync(branchId, tuUtc, denUtc, allowed);
+                    model.ChiPhiThangNay = chiPhi;
+                    model.LoiNhuanThangNay = thucThu - chiPhi;
+                }
                 var hoaDonStats = await _store.GetInvoiceMonthlyStatsAsync(branchId, selectedYear, allowedBranchIds: allowed);
 
                 // Đã thu tính theo sổ thanh toán để hóa đơn trả một phần được tính đúng phần đã nhận.

@@ -85,6 +85,8 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 
             var staffHtml = WebUtility.HtmlDecode(await (await staff.GetAsync(Dashboard)).Content.ReadAsStringAsync());
             Assert.DoesNotContain("id=\"statDoanhThu\"", staffHtml);
+            Assert.DoesNotContain("id=\"statChiPhi\"", staffHtml);
+            Assert.DoesNotContain("id=\"statLoiNhuan\"", staffHtml);
             Assert.DoesNotContain("id=\"revenueBarChart\"", staffHtml);
             Assert.DoesNotContain("Xu hướng doanh thu", staffHtml);
 
@@ -93,6 +95,8 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
                 var root = doc.RootElement;
                 Assert.False(root.GetProperty("coXemDoanhThu").GetBoolean());
                 Assert.Equal(JsonValueKind.Null, root.GetProperty("doanhThuThangNay").ValueKind);
+                Assert.Equal(JsonValueKind.Null, root.GetProperty("chiPhiThangNay").ValueKind);
+                Assert.Equal(JsonValueKind.Null, root.GetProperty("loiNhuanThangNay").ValueKind);
                 Assert.Equal(JsonValueKind.Null, root.GetProperty("chartData").ValueKind);
                 Assert.Equal(JsonValueKind.Null, root.GetProperty("chartDataChoThu").ValueKind);
             }
@@ -100,6 +104,8 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             var adminHtml = WebUtility.HtmlDecode(await (await admin.GetAsync(Dashboard)).Content.ReadAsStringAsync());
             Assert.Contains("id=\"revenueBarChart\"", adminHtml);
             Assert.Contains("id=\"statDoanhThu\"", adminHtml);
+            Assert.Contains("id=\"statChiPhi\"", adminHtml);
+            Assert.Contains("id=\"statLoiNhuan\"", adminHtml);
 
             using (var doc = await GetJsonAsync(admin, AjaxUrl(w.BranchA)))
             {

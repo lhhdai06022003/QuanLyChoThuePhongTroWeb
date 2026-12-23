@@ -33,6 +33,9 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.Responses
         public static string DaThuKy(int? chiNhanhId, int thang, int nam) =>
             "/QuanLyNhaTro/BaoCao?tab=doanh-thu" + ChiNhanh(chiNhanhId, "&") + $"&tuThang={thang}&tuNam={nam}&denThang={thang}&denNam={nam}";
 
+        public static string LoiNhuanKy(int? chiNhanhId, int thang, int nam) =>
+            "/QuanLyNhaTro/BaoCao?tab=loi-nhuan" + ChiNhanh(chiNhanhId, "&") + $"&tuThang={thang}&tuNam={nam}&denThang={thang}&denNam={nam}";
+
         // Nút "Xem báo cáo chi tiết" của biểu đồ 12 tháng: cả năm đang xem, giữ chi nhánh.
         public static string BaoCaoNam(int? chiNhanhId, int nam) =>
             "/QuanLyNhaTro/BaoCao?tab=doanh-thu" + ChiNhanh(chiNhanhId, "&") + $"&tuThang=1&tuNam={nam}&denThang=12&denNam={nam}";
@@ -124,6 +127,8 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.Responses
         // Doanh thu chỉ dành cho Admin: nhân viên có CoXemDoanhThu = false và các trường này là null.
         public bool CoXemDoanhThu { get; set; }
         public decimal? DoanhThuThangNay { get; set; }
+        public decimal? ChiPhiThangNay { get; set; }
+        public decimal? LoiNhuanThangNay { get; set; }
         public decimal TongTienChoThu { get; set; }
         public int SoPhongChuaThanhToan { get; set; }
         public double TyLeLapDay { get; set; }
@@ -147,6 +152,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.Responses
         public string LinkPhongDangNo { get; set; } = "";
         public string LinkTienMatCuaToi { get; set; } = "";
         public string? LinkDaThuKy { get; set; }
+        public string? LinkLoiNhuanKy { get; set; }
         public string? LinkBaoCaoNam { get; set; }
 
         // --- DỮ LIỆU BIỂU ĐỒ (12 Tháng của năm) ---
@@ -188,6 +194,8 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.Responses
                 TongSoHopDongHoatDong = dto.TongSoHopDongHoatDong,
                 CoXemDoanhThu = dto.CoXemDoanhThu,
                 DoanhThuThangNay = dto.DoanhThuThangNay,
+                ChiPhiThangNay = dto.ChiPhiThangNay,
+                LoiNhuanThangNay = dto.LoiNhuanThangNay,
                 TongTienChoThu = dto.TongTienChoThu,
                 SoPhongChuaThanhToan = dto.SoPhongChuaThanhToan,
                 TyLeLapDay = dto.TyLeLapDay,
@@ -200,6 +208,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.ViewModels.Responses
                 LinkPhongDangNo = DashboardLinks.PhongDangNo(cn),
                 LinkTienMatCuaToi = DashboardLinks.TienMat("toi", cn, dto.SelectedMonth, dto.SelectedYear),
                 LinkDaThuKy = laAdmin ? DashboardLinks.DaThuKy(cn, dto.SelectedMonth, dto.SelectedYear) : null,
+                LinkLoiNhuanKy = laAdmin ? DashboardLinks.LoiNhuanKy(cn, dto.SelectedMonth, dto.SelectedYear) : null,
                 LinkBaoCaoNam = laAdmin ? DashboardLinks.BaoCaoNam(cn, dto.SelectedYear) : null,
                 ChartLabels = dto.ChartLabels,
                 ChartData = dto.ChartData,

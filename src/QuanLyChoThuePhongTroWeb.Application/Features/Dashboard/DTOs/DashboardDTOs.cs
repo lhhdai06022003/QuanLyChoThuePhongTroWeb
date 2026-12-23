@@ -22,6 +22,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.DTOs
         // Chỉ Admin: nhân viên không xem doanh thu nên các trường này là null và CoXemDoanhThu = false.
         public bool CoXemDoanhThu { get; set; }
         public decimal? DoanhThuThangNay { get; set; }
+        public decimal? ChiPhiThangNay { get; set; }
+        public decimal? LoiNhuanThangNay { get; set; }
         public decimal TongTienChoThu { get; set; }
         public int SoPhongChuaThanhToan { get; set; }
         public double TyLeLapDay { get; set; }

@@ -67,6 +67,8 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
                 tongSoHopDongHoatDong = model.TongSoHopDongHoatDong,
                 coXemDoanhThu = model.CoXemDoanhThu,
                 doanhThuThangNay = model.DoanhThuThangNay,
+                chiPhiThangNay = model.ChiPhiThangNay,
+                loiNhuanThangNay = model.LoiNhuanThangNay,
                 tongTienChoThu = model.TongTienChoThu,
                 soPhongChuaThanhToan = model.SoPhongChuaThanhToan,
                 tyLeLapDay = model.TyLeLapDay,
@@ -92,6 +94,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
                     phongDangNo = vm.LinkPhongDangNo,
                     tienMatCuaToi = vm.LinkTienMatCuaToi,
                     daThuKy = vm.LinkDaThuKy,
+                    loiNhuanKy = vm.LinkLoiNhuanKy,
                     baoCaoNam = vm.LinkBaoCaoNam
                 },
                 

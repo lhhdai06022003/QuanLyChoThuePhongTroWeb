@@ -16,6 +16,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.Dashboard.Persistence
         Task<int> CountActiveContractsAsync(int? branchId, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
         // Chỉ hóa đơn DaGui, chưa xóa. DaThu: tổng sổ chưa xóa của các hóa đơn đó trong tháng. ChoThu: phần chưa thanh toán đủ.
         Task<IReadOnlyList<DashboardInvoiceStatDto>> GetInvoiceMonthlyStatsAsync(int? branchId, int year, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
+        Task<(decimal ThucThu, decimal ChiPhi)> GetThuChiThangAsync(int? branchId, DateTime tuUtc, DateTime denUtc, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
         // Hóa đơn DaGui, chưa xóa, chưa thanh toán đủ (mọi kỳ), đọc một lần: Chờ thu của kỳ month/year,
         // số phòng đang nợ, quá hạn so với nowUtc.
         Task<DashboardCongNoDto> GetCongNoAsync(int? branchId, int year, int month, DateTime nowUtc, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
