@@ -11,6 +11,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.DTOs
     public sealed record AiRevenueTotalRow(decimal TongTien, int SoGiaoDich);
 
     public sealed record AiBranchRevenueRow(int ChiNhanhId, string TenChiNhanh, decimal TongTien, int SoGiaoDich);
+    public sealed record AiBranchProfitRow(int ChiNhanhId, string TenChiNhanh, decimal ThucThu, decimal ChiPhi)
+    {
+        public decimal LoiNhuan => ThucThu - ChiPhi;
+    }
 
     public sealed record AiExpiringContractRow(string SoPhong, string TenChiNhanh, string KhachThue, DateTime ThoiDiemKetThucUtc);
 

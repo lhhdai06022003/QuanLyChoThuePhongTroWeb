@@ -17,6 +17,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.Persistence
         Task<IReadOnlyList<AiTenantLookupRow>> SearchTenantsAsync(string tuKhoa, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default);
         Task<IReadOnlyList<AiRoomRow>> FindRoomsByNumberAsync(string soPhong, string? tenChiNhanh, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default);
         Task<IReadOnlyList<AiBranchRevenueRow>> GetRevenueByBranchAsync(int thang, int nam, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default);
+        Task<IReadOnlyList<AiBranchProfitRow>> GetProfitByBranchAsync(int thang, int nam, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default);
         Task<IReadOnlyList<AiMeterReadingRow>> GetMeterReadingsAsync(IReadOnlyCollection<int> phongTroIds, int thang, int nam, CancellationToken ct = default);
         Task<IReadOnlyList<AiTenantContractRow>> GetActiveContractsOfTenantAsync(int nguoiThueId, CancellationToken ct = default);
         Task<IReadOnlyList<AiUnpaidInvoiceRow>> GetTenantUnpaidInvoicesAsync(int nguoiThueId, int? thang, int? nam, CancellationToken ct = default);

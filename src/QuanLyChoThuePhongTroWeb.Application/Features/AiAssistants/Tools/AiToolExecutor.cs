@@ -228,6 +228,19 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.Tools
                             chiNhanhs = rows.Select(r => new { chiNhanh = r.TenChiNhanh, tongDoanhThu = r.TongTien, soGiaoDich = r.SoGiaoDich }).ToList()
                         }, rows.Count);
                     }
+                case AiToolNames.LoiNhuanChiNhanh:
+                    {
+                        var (thang, nam) = ReadMonthYearWithDefaults(args, nowUtc);
+                        var rows = await _store.GetProfitByBranchAsync(thang, nam, allowed, ct);
+                        return AiToolResult.Ok(new
+                        {
+                            thang, nam, donVi = "VND",
+                            tongThucThu = rows.Sum(r => r.ThucThu),
+                            tongChiPhi = rows.Sum(r => r.ChiPhi),
+                            tongLoiNhuan = rows.Sum(r => r.LoiNhuan),
+                            chiNhanhs = rows.Select(r => new { chiNhanh = r.TenChiNhanh, thucThu = r.ThucThu, chiPhi = r.ChiPhi, loiNhuan = r.LoiNhuan }).ToList()
+                        }, rows.Count);
+                    }
                 case AiToolNames.ChiSoDienNuoc:
                     {
                         var (soPhong, tenChiNhanh) = ReadRoomLookup(args);

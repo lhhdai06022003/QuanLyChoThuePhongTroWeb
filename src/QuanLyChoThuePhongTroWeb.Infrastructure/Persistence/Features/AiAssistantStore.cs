@@ -222,6 +222,36 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return result.OrderBy(r => r.TenChiNhanh).ThenBy(r => r.ChiNhanhId).ToList();
         }
 
+        public async Task<IReadOnlyList<AiBranchProfitRow>> GetProfitByBranchAsync(int thang, int nam, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default)
+        {
+            var tuUtc = DateTime.SpecifyKind(new DateTime(nam, thang, 1), DateTimeKind.Utc).AddHours(-7);
+            var denUtc = tuUtc.AddMonths(1);
+            var thuQuery = _context.LichSuThanhToans.AsNoTracking()
+                .Where(l => !l.IsDeleted && !l.HoaDon.IsDeleted && l.NgayThanhToan >= tuUtc && l.NgayThanhToan < denUtc);
+            var chiQuery = _context.PhieuChis.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.NgayChi >= tuUtc && p.NgayChi < denUtc);
+            if (allowedBranchIds != null)
+            {
+                thuQuery = thuQuery.Where(l => allowedBranchIds.Contains(l.HoaDon.HopDong.PhongTro.ChiNhanhId));
+                chiQuery = chiQuery.Where(p => allowedBranchIds.Contains(p.ChiNhanhId));
+            }
+            var thu = await thuQuery.GroupBy(l => new { l.HoaDon.HopDong.PhongTro.ChiNhanhId, l.HoaDon.HopDong.PhongTro.ChiNhanh.TenChiNhanh })
+                .Select(g => new { g.Key.ChiNhanhId, g.Key.TenChiNhanh, SoTien = g.Sum(l => l.SoTienThanhToan) }).ToListAsync(ct);
+            var chi = await chiQuery.GroupBy(p => new { p.ChiNhanhId, p.ChiNhanh.TenChiNhanh })
+                .Select(g => new { g.Key.ChiNhanhId, g.Key.TenChiNhanh, SoTien = g.Sum(p => p.SoTien) }).ToListAsync(ct);
+            var branches = _context.ChiNhanhs.AsNoTracking().Where(c => !c.IsDeleted);
+            if (allowedBranchIds != null) branches = branches.Where(c => allowedBranchIds.Contains(c.ChiNhanhId));
+            var names = await branches.Select(c => new { c.ChiNhanhId, c.TenChiNhanh }).ToListAsync(ct);
+            var branchNames = names.Select(b => (b.ChiNhanhId, b.TenChiNhanh))
+                .Concat(thu.Select(x => (x.ChiNhanhId, x.TenChiNhanh)))
+                .Concat(chi.Select(x => (x.ChiNhanhId, x.TenChiNhanh)))
+                .GroupBy(x => x.ChiNhanhId).Select(g => g.First());
+            return branchNames.Select(b => new AiBranchProfitRow(b.ChiNhanhId, b.TenChiNhanh,
+                    thu.FirstOrDefault(x => x.ChiNhanhId == b.ChiNhanhId)?.SoTien ?? 0m,
+                    chi.FirstOrDefault(x => x.ChiNhanhId == b.ChiNhanhId)?.SoTien ?? 0m))
+                .OrderBy(x => x.TenChiNhanh).ToList();
+        }
+
         public async Task<IReadOnlyList<AiMeterReadingRow>> GetMeterReadingsAsync(IReadOnlyCollection<int> phongTroIds, int thang, int nam, CancellationToken ct = default)
         {
             var rows = await _context.DichVuDienNuocCuaPhongs

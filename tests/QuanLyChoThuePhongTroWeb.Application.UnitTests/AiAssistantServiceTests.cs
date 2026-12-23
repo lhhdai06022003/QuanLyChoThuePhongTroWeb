@@ -37,7 +37,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         private static string[] ToolNames(AiModelRequest r) => r.Tools.Select(t => t.Name).ToArray();
 
         [Fact]
-        public async Task Admin_GetsNineManagerTools_AssignedStaffEight_WithoutBranchRevenue()
+        public async Task Admin_GetsTenManagerTools_AssignedStaffEight_WithoutBranchProfit()
         {
             await _service.ChatQuanLyAsync(1, Ask("xin chào"));
 
@@ -50,10 +50,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
                 Assert.Contains(AiToolNames.PhongTrong, ToolNames(r));
                 Assert.DoesNotContain(AiToolNames.MyHopDongInfo, ToolNames(r));
             });
-            Assert.Equal(9, _model.Requests[0].Tools.Count);
+            Assert.Equal(10, _model.Requests[0].Tools.Count);
             Assert.Contains(AiToolNames.DoanhThuChiNhanh, ToolNames(_model.Requests[0]));
+            Assert.Contains(AiToolNames.LoiNhuanChiNhanh, ToolNames(_model.Requests[0]));
             Assert.Equal(8, _model.Requests[1].Tools.Count);
             Assert.DoesNotContain(AiToolNames.DoanhThuChiNhanh, ToolNames(_model.Requests[1]));
+            Assert.DoesNotContain(AiToolNames.LoiNhuanChiNhanh, ToolNames(_model.Requests[1]));
         }
 
         [Fact]

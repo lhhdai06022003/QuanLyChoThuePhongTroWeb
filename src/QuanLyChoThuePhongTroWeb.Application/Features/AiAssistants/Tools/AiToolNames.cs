@@ -11,6 +11,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.Tools
         public const string ThongTinKhachThue = "GetThongTinKhachThueAsync";
         public const string CongNoPhong = "GetCongNoPhongAsync";
         public const string DoanhThuChiNhanh = "GetDoanhThuChiNhanhAsync";
+        public const string LoiNhuanChiNhanh = "GetLoiNhuanChiNhanhAsync";
         public const string ChiSoDienNuoc = "GetChiSoDienNuocAsync";
 
         // Công cụ cho khách thuê.

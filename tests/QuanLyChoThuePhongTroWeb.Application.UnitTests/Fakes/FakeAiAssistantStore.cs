@@ -18,6 +18,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public List<AiTenantLookupRow> TenantLookup { get; } = new();
         public List<AiRoomRow> RoomsByNumber { get; } = new();
         public List<AiBranchRevenueRow> BranchRevenue { get; } = new();
+        public List<AiBranchProfitRow> BranchProfit { get; } = new();
         public List<AiMeterReadingRow> MeterReadings { get; } = new();
         public List<AiTenantContractRow> TenantContracts { get; } = new();
         public List<AiUnpaidInvoiceRow> TenantUnpaidInvoices { get; } = new();
@@ -76,6 +77,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         {
             Record(nameof(GetRevenueByBranchAsync), allowedBranchIds, ("thang", thang), ("nam", nam));
             return Task.FromResult<IReadOnlyList<AiBranchRevenueRow>>(BranchRevenue.ToList());
+        }
+
+        public Task<IReadOnlyList<AiBranchProfitRow>> GetProfitByBranchAsync(int thang, int nam, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken ct = default)
+        {
+            Record(nameof(GetProfitByBranchAsync), allowedBranchIds, ("thang", thang), ("nam", nam));
+            return Task.FromResult<IReadOnlyList<AiBranchProfitRow>>(BranchProfit.ToList());
         }
 
         public Task<IReadOnlyList<AiMeterReadingRow>> GetMeterReadingsAsync(IReadOnlyCollection<int> phongTroIds, int thang, int nam, CancellationToken ct = default)

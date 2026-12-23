@@ -244,6 +244,37 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.Persistence
         }
 
         [Fact]
+        public async Task ProfitByBranch_UsesPaymentAndExpenseDates_AndSkipsCancelledExpense()
+        {
+            await using var db = _fixture.CreateDbContext();
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var w = await SeedAsync(db);
+            var user = new NguoiDung { TenDangNhap = "ai_profit_" + w.Suffix, MatKhauHash = "test", Role = Role.Admin };
+            db.NguoiDungs.Add(user);
+            await db.SaveChangesAsync();
+            PhieuChi Expense(ChiNhanh branch, decimal amount, DateTime date, bool cancelled = false) => new()
+            {
+                MaPhieu = $"PC-AI-{Guid.NewGuid():N}"[..20], ChiNhanhId = branch.ChiNhanhId,
+                DanhMuc = DanhMucChiPhi.Khac, SoTien = amount, NgayChi = date,
+                NoiDung = "Chi vận hành", HinhThucChi = HinhThucChi.TienMat,
+                NguoiTaoId = user.NguoiDungId, NgayTao = DateTime.UtcNow, IsDeleted = cancelled
+            };
+            db.PhieuChis.AddRange(
+                Expense(w.BranchA, 400_000m, RevenueFrom),
+                Expense(w.BranchB, 9_000m, RevenueFrom, cancelled: true),
+                Expense(w.BranchB, 50_000m, new DateTime(2001, 2, 28, 16, 59, 0, DateTimeKind.Utc)));
+            await db.SaveChangesAsync();
+
+            var store = new AiAssistantStore(db);
+            var onlyA = await store.GetProfitByBranchAsync(3, 2001, A(w));
+            Assert.Equal(-50_000m, Assert.Single(onlyA).LoiNhuan); // 350k đã thu, 400k đã chi
+            var all = await store.GetProfitByBranchAsync(3, 2001, new[] { w.BranchA.ChiNhanhId, w.BranchB.ChiNhanhId });
+            Assert.Equal(0m, all.Single(x => x.ChiNhanhId == w.BranchB.ChiNhanhId).ChiPhi);
+            Assert.Empty(await store.GetProfitByBranchAsync(3, 2001, Array.Empty<int>()));
+            await tx.RollbackAsync();
+        }
+
+        [Fact]
         public async Task RevenueByBranch_UsesInvoicePeriod_GroupsByBranch_AndSkipsDeleted()
         {
             await using var db = _fixture.CreateDbContext();

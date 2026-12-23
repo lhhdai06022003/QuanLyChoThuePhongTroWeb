@@ -34,6 +34,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.Tools
                 new[] { Str("soPhong", "Số phòng.", true), Str("tenChiNhanh", "Tên chi nhánh (hoặc một phần tên) nếu người dùng đã nói.") }),
             new(AiToolNames.DoanhThuChiNhanh, "Tính doanh thu theo từng chi nhánh của các hóa đơn thuộc kỳ tháng/năm.",
                 new[] { Int("thang", ThangMacDinh), Int("nam", NamMacDinh) }),
+            new(AiToolNames.LoiNhuanChiNhanh, "Tính thực thu, chi phí và lợi nhuận theo từng chi nhánh của một tháng. Thực thu tính theo ngày thanh toán, chi phí theo ngày chi.",
+                new[] { Int("thang", ThangMacDinh), Int("nam", NamMacDinh) }),
             new(AiToolNames.ChiSoDienNuoc, "Xem chỉ số điện nước của một phòng trong một tháng. Nếu nhiều chi nhánh có phòng cùng số thì cần hỏi người dùng chọn chi nhánh.",
                 new[]
                 {
@@ -46,7 +48,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.AiAssistants.Tools
 
         // Doanh thu theo kỳ chỉ Admin (spec bang-dieu-khien-van-hanh mục 4); nhân viên không thấy công cụ này.
         private static readonly IReadOnlyList<AiToolDefinition> StaffTools =
-            ManagerTools.Where(t => t.Name != AiToolNames.DoanhThuChiNhanh).ToList();
+            ManagerTools.Where(t => t.Name != AiToolNames.DoanhThuChiNhanh && t.Name != AiToolNames.LoiNhuanChiNhanh).ToList();
 
         private static readonly IReadOnlyList<AiToolDefinition> TenantTools = new List<AiToolDefinition>
         {

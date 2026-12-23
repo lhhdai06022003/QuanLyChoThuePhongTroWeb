@@ -32,6 +32,21 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             => new(1, ma, 7, "101", "Chi nhánh A", "Nguyễn Văn A", 9, 2026, tong, daThu);
 
         [Fact]
+        public async Task LoiNhuanChiNhanh_ChiAdminDuocXem()
+        {
+            _store.BranchProfit.Add(new AiBranchProfitRow(10, "Chi nhánh A", 100_000m, 130_000m));
+            var denied = await _executor.ExecuteAsync(Staff, Call(AiToolNames.LoiNhuanChiNhanh));
+            Assert.Empty(_store.CallsOf("GetProfitByBranchAsync"));
+            Assert.Equal("CONG_CU_KHONG_KHA_DUNG", Parse(denied).GetProperty("maLoi").GetString());
+
+            var ok = await _executor.ExecuteAsync(Admin, Call(AiToolNames.LoiNhuanChiNhanh));
+            var json = Parse(ok);
+            Assert.Equal(-30_000m, json.GetProperty("tongLoiNhuan").GetDecimal());
+            Assert.Equal(130_000m, json.GetProperty("tongChiPhi").GetDecimal());
+            Assert.Single(_store.CallsOf("GetProfitByBranchAsync"));
+        }
+
+        [Fact]
         public async Task NoArgs_Q1Q8Q9K2_UseCurrentVietnamMonth()
         {
             _store.RoomsByNumber.Add(new AiRoomRow(7, "101", 1, 10, "Chi nhánh A", 1_000_000m));
@@ -463,14 +478,17 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         }
 
         [Fact]
-        public void Catalog_AdminHasNineTools_StaffEightWithoutBranchRevenue_TenantHasThree_AndTenantToolsHaveNoIdParameter()
+        public void Catalog_AdminHasTenTools_StaffEightWithoutBranchProfit_TenantHasThree_AndTenantToolsHaveNoIdParameter()
         {
-            Assert.Equal(9, AiToolCatalog.ForRole(AiCallerRole.Admin).Count);
+            Assert.Equal(10, AiToolCatalog.ForRole(AiCallerRole.Admin).Count);
             var staffTools = AiToolCatalog.ForRole(AiCallerRole.NhanVien);
             Assert.Equal(8, staffTools.Count);
             Assert.DoesNotContain(staffTools, t => t.Name == AiToolNames.DoanhThuChiNhanh);
+            Assert.DoesNotContain(staffTools, t => t.Name == AiToolNames.LoiNhuanChiNhanh);
             Assert.False(AiToolCatalog.IsAllowed(AiCallerRole.NhanVien, AiToolNames.DoanhThuChiNhanh));
             Assert.True(AiToolCatalog.IsAllowed(AiCallerRole.Admin, AiToolNames.DoanhThuChiNhanh));
+            Assert.False(AiToolCatalog.IsAllowed(AiCallerRole.NhanVien, AiToolNames.LoiNhuanChiNhanh));
+            Assert.True(AiToolCatalog.IsAllowed(AiCallerRole.Admin, AiToolNames.LoiNhuanChiNhanh));
             var tenantTools = AiToolCatalog.ForRole(AiCallerRole.KhachThue);
             Assert.Equal(3, tenantTools.Count);
             Assert.DoesNotContain(tenantTools.SelectMany(t => t.Parameters), p => p.Name.Contains("Id", StringComparison.OrdinalIgnoreCase));
