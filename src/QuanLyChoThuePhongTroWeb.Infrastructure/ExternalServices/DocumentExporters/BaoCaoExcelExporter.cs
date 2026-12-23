@@ -179,6 +179,28 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.ExternalServices.DocumentExpor
             return Luu(workbook);
         }
 
+        public byte[] XuatLoiNhuan(BaoCaoLoiNhuanDto data)
+        {
+            using var workbook = new XLWorkbook();
+            TongHop(workbook, data.PhamVi, false, new (string, object?, char)[]
+            {
+                ("Thực thu", data.ThucThu, 'M'),
+                ("Chi phí", data.ChiPhi, 'M'),
+                ("Lợi nhuận", data.LoiNhuan, 'M'),
+                ("Tỷ suất lợi nhuận (%)", data.TySuat, 'P')
+            });
+            var cots = new[] { new Cot("Tháng", 'T'), new Cot("Thực thu", 'M'), new Cot("Chi phí", 'M'), new Cot("Lợi nhuận", 'M') };
+            Bang(workbook, "Theo tháng", cots, data.TheoKy.Select(x => new object?[] { x.Nhan, x.ThucThu, x.ChiPhi, x.LoiNhuan }));
+            Bang(workbook, "Theo danh mục", new[] { new Cot("Danh mục", 'T'), new Cot("Số phiếu", 'I'), new Cot("Số tiền", 'M'), new Cot("Tỷ lệ (%)", 'P') },
+                data.TheoDanhMuc.Select(x => new object?[] { x.TenDanhMuc, x.SoPhieu, x.SoTien, x.TyLe }));
+            if (data.PhamVi.ChiNhanhId == null)
+            {
+                Bang(workbook, "Theo chi nhánh", new[] { new Cot("Chi nhánh", 'T'), cots[1], cots[2], cots[3] },
+                    data.TheoChiNhanh.Select(x => new object?[] { x.Nhan, x.ThucThu, x.ChiPhi, x.LoiNhuan }));
+            }
+            return Luu(workbook);
+        }
+
         // Sheet đầu tiên "Tổng hợp": cột A là nhãn, cột B là giá trị. Tab Công nợ ghi "Tính tới" thay cho khoảng kỳ.
         private static void TongHop(XLWorkbook workbook, BaoCaoPhamViDto phamVi, bool tinhToi, IEnumerable<(string Nhan, object? GiaTri, char Kieu)> cacO)
         {

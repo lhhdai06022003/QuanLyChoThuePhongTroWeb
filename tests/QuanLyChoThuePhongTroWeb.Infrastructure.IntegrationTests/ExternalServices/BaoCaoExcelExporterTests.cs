@@ -20,6 +20,21 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.IntegrationTests.ExternalServi
 
         private readonly BaoCaoExcelExporter _exporter = new();
 
+        [Fact]
+        public void XuatLoiNhuan_CoSoAmVaBaBang()
+        {
+            var data = new BaoCaoLoiNhuanDto
+            {
+                PhamVi = PhamVi, ThucThu = 100_000m, ChiPhi = 150_000m,
+                TheoKy = new[] { new BaoCaoLoiNhuanDongDto("T1/2026", 100_000m, 150_000m) },
+                TheoChiNhanh = new[] { new BaoCaoLoiNhuanDongDto("Chi nhánh A", 100_000m, 150_000m) }
+            };
+            using var wb = Open(_exporter.XuatLoiNhuan(data));
+            Assert.Equal(4, wb.Worksheets.Count);
+            Assert.True(wb.Worksheets.Contains("Theo danh mục"));
+            Assert.Equal(-50_000d, wb.Worksheet("Theo tháng").Cell(2, 4).GetDouble());
+        }
+
         private static XLWorkbook Open(byte[] bytes) => new(new MemoryStream(bytes));
 
         private static string? GiaTriCanh(IXLWorksheet ws, string nhan)

@@ -96,6 +96,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services
             return ServiceResult<BaoCaoDienNuocDto>.Ok(BaoCaoDienNuocBuilder.Build(b.PhamVi, b.Kys, rows));
         }
 
+        public async Task<ServiceResult<BaoCaoLoiNhuanDto>> GetLoiNhuanAsync(int actorId, BaoCaoFilter filter, CancellationToken cancellationToken = default)
+        {
+            var (loi, b) = await KiemTraAsync(actorId, filter, true, true, cancellationToken, "lợi nhuận");
+            if (loi != null || b == null) return ServiceResult<BaoCaoLoiNhuanDto>.FailFrom(loi!);
+
+            var dau = DateTime.SpecifyKind(new DateTime(b.Kys[0].Nam, b.Kys[0].Thang, 1), DateTimeKind.Utc).AddHours(-7);
+            var cuoi = DateTime.SpecifyKind(new DateTime(b.Kys[^1].Nam, b.Kys[^1].Thang, 1).AddMonths(1), DateTimeKind.Utc).AddHours(-7);
+            var thu = await _store.GetThucThuLoiNhuanAsync(b.ChiNhanhId, b.AllowedBranchIds, dau, cuoi, cancellationToken);
+            var chi = await _store.GetChiPhiLoiNhuanAsync(b.ChiNhanhId, b.AllowedBranchIds, dau, cuoi, cancellationToken);
+            return ServiceResult<BaoCaoLoiNhuanDto>.Ok(BaoCaoLoiNhuanBuilder.Build(b.PhamVi, b.Kys, b.CoBangChiNhanh, thu, chi));
+        }
+
         public async Task<ServiceResult<BaoCaoFileDto>> XuatExcelAsync(int actorId, BaoCaoTab tab, BaoCaoFilter filter, CancellationToken cancellationToken = default)
         {
             BaoCaoPhamViDto phamVi;
@@ -142,6 +154,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services
                     noiDung = _exporter.XuatDienNuoc(r.Data);
                     break;
                 }
+                case BaoCaoTab.LoiNhuan:
+                {
+                    var r = await GetLoiNhuanAsync(actorId, filter, cancellationToken);
+                    if (!r.Success) return ServiceResult<BaoCaoFileDto>.FailFrom(r);
+                    phamVi = r.Data!.PhamVi;
+                    noiDung = _exporter.XuatLoiNhuan(r.Data);
+                    break;
+                }
                 default:
                     return ServiceResult<BaoCaoFileDto>.Fail("Tab báo cáo không hợp lệ.");
             }
@@ -153,7 +173,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services
             return ServiceResult<BaoCaoFileDto>.Ok(new BaoCaoFileDto { NoiDung = noiDung, TenFile = tenFile });
         }
 
-        private async Task<(ServiceResult? Loi, Boi? Boi)> KiemTraAsync(int actorId, BaoCaoFilter filter, bool canKhoangKy, bool chiAdmin, CancellationToken cancellationToken)
+        private async Task<(ServiceResult? Loi, Boi? Boi)> KiemTraAsync(int actorId, BaoCaoFilter filter, bool canKhoangKy, bool chiAdmin, CancellationToken cancellationToken, string tenBaoCao = "doanh thu")
         {
             const string khongCoQuyen = "Bạn không có quyền xem báo cáo.";
             if (actorId <= 0)
@@ -169,7 +189,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services
 
             if (chiAdmin && !scope.IsAdmin)
             {
-                return (ServiceResult.Forbidden("Chỉ Admin được xem báo cáo doanh thu."), null);
+                return (ServiceResult.Forbidden($"Chỉ Admin được xem báo cáo {tenBaoCao}."), null);
             }
 
             if (!scope.IsAdmin && scope.ActiveBranchIds.Count == 0)

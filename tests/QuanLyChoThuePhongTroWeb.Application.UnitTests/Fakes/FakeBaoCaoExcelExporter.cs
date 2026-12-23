@@ -13,5 +13,6 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public byte[] XuatCongSuatPhong(BaoCaoCongSuatDto data) { Calls.Add(nameof(XuatCongSuatPhong)); return new byte[] { 3 }; }
         public byte[] XuatHopDong(BaoCaoHopDongDto data) { Calls.Add(nameof(XuatHopDong)); return new byte[] { 4 }; }
         public byte[] XuatDienNuoc(BaoCaoDienNuocDto data) { Calls.Add(nameof(XuatDienNuoc)); return new byte[] { 5 }; }
+        public byte[] XuatLoiNhuan(BaoCaoLoiNhuanDto data) { Calls.Add(nameof(XuatLoiNhuan)); return new byte[] { 6 }; }
     }
 }

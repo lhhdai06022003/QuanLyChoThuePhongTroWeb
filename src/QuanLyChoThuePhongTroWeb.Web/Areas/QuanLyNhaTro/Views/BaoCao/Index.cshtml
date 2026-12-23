@@ -6,11 +6,12 @@
     var tabs = new[]
     {
         (Slug: "doanh-thu", Ten: "Doanh thu", Icon: "ti ti-coin"),
+        (Slug: "loi-nhuan", Ten: "Lợi nhuận", Icon: "ti ti-chart-bar"),
         (Slug: "cong-no", Ten: "Công nợ", Icon: "ti ti-receipt-2"),
         (Slug: "cong-suat", Ten: "Công suất phòng", Icon: "ti ti-building"),
         (Slug: "hop-dong", Ten: "Hợp đồng", Icon: "ti ti-file-text"),
         (Slug: "dien-nuoc", Ten: "Điện nước", Icon: "ti ti-bolt")
-    }.Where(t => t.Slug != "doanh-thu" || Model.CoXemDoanhThu).ToArray();
+    }.Where(t => (t.Slug != "doanh-thu" && t.Slug != "loi-nhuan") || Model.CoXemDoanhThu).ToArray();
 }
 
 @section Styles {
@@ -86,6 +87,19 @@
             <div class="card mb-3"><div class="card-header"><h3 class="card-title">Theo kỳ</h3></div><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table" id="bang-doanh-thu-ky"></table></div></div>
             <div class="card mb-3 d-none" id="wrap-doanh-thu-cn"><div class="card-header"><h3 class="card-title">Theo chi nhánh</h3></div><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table" id="bang-doanh-thu-cn"></table></div></div>
             <p class="text-secondary small">Chỉ tính hóa đơn đã gửi khách, theo kỳ của hóa đơn. Đã thu tính theo sổ thanh toán, gồm cả tiền cấn trừ từ cọc.</p>
+        </div>
+        }
+
+        @if (Model.CoXemDoanhThu)
+        {
+        <div id="pane-loi-nhuan" class="bc-pane @(Model.Tab == "loi-nhuan" ? "" : "d-none")" data-tab="loi-nhuan">
+            <div class="d-flex justify-content-end mb-2"><button type="button" class="btn btn-outline-primary btn-sm bc-export" data-tab="loi-nhuan" disabled><i class="ti ti-file-spreadsheet me-1"></i>Xuất Excel</button></div>
+            <div class="row row-cards mb-3" id="cards-loi-nhuan"></div>
+            <div class="card mb-3"><div class="card-body"><div style="position:relative;height:300px"><canvas id="chart-loi-nhuan" aria-label="Biểu đồ thực thu, chi phí và lợi nhuận theo tháng"></canvas></div></div></div>
+            <div class="card mb-3"><div class="card-header"><h3 class="card-title">Theo tháng</h3></div><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table" id="bang-loi-nhuan-ky"></table></div></div>
+            <div class="card mb-3"><div class="card-header"><h3 class="card-title">Chi phí theo danh mục</h3></div><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table" id="bang-loi-nhuan-danh-muc"></table></div></div>
+            <div class="card mb-3 @(Model.NhanTatCa == null ? "d-none" : "")" id="wrap-loi-nhuan-cn"><div class="card-header"><h3 class="card-title">Theo chi nhánh</h3></div><div class="table-responsive ts-cuon-ngang"><table class="table table-vcenter card-table" id="bang-loi-nhuan-cn"></table></div></div>
+            <p class="text-secondary small">Thực thu tính theo ngày khách thanh toán, gồm cả cấn trừ cọc. Chi phí tính theo ngày chi của phiếu chưa hủy. Vì vậy số thực thu ở đây có thể khác tab Doanh thu, nơi số liệu được tính theo kỳ hóa đơn.</p>
         </div>
         }
 

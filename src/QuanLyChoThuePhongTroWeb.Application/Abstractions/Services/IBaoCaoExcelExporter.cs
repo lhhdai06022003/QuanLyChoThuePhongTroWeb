@@ -9,5 +9,6 @@ namespace QuanLyChoThuePhongTroWeb.Application.Abstractions.Services
         byte[] XuatCongSuatPhong(BaoCaoCongSuatDto data);
         byte[] XuatHopDong(BaoCaoHopDongDto data);
         byte[] XuatDienNuoc(BaoCaoDienNuocDto data);
+        byte[] XuatLoiNhuan(BaoCaoLoiNhuanDto data);
     }
 }

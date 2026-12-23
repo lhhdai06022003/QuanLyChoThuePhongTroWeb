@@ -12,6 +12,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services
         Task<ServiceResult<BaoCaoCongSuatDto>> GetCongSuatPhongAsync(int actorId, BaoCaoFilter filter, CancellationToken cancellationToken = default);
         Task<ServiceResult<BaoCaoHopDongDto>> GetHopDongAsync(int actorId, BaoCaoFilter filter, CancellationToken cancellationToken = default);
         Task<ServiceResult<BaoCaoDienNuocDto>> GetDienNuocAsync(int actorId, BaoCaoFilter filter, CancellationToken cancellationToken = default);
+        Task<ServiceResult<BaoCaoLoiNhuanDto>> GetLoiNhuanAsync(int actorId, BaoCaoFilter filter, CancellationToken cancellationToken = default);
         Task<ServiceResult<BaoCaoFileDto>> XuatExcelAsync(int actorId, BaoCaoTab tab, BaoCaoFilter filter, CancellationToken cancellationToken = default);
     }
 }

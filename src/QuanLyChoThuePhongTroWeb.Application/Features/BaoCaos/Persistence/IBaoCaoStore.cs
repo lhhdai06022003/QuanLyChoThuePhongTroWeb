@@ -27,5 +27,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Persistence
         Task<IReadOnlyList<BaoCaoHopDongRow>> GetHopDongAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, CancellationToken cancellationToken = default);
 
         Task<IReadOnlyList<BaoCaoDienNuocRow>> GetDienNuocDaDuyetAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, int tuKyKey, int denKyKey, CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<BaoCaoLoiNhuanThuRow>> GetThucThuLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, System.DateTime tuUtc, System.DateTime denUtc, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<BaoCaoLoiNhuanChiRow>> GetChiPhiLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, System.DateTime tuUtc, System.DateTime denUtc, CancellationToken cancellationToken = default);
     }
 }

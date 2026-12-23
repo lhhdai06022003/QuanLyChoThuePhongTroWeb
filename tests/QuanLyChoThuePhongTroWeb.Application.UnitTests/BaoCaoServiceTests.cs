@@ -6,6 +6,8 @@ using QuanLyChoThuePhongTroWeb.Application.Common.Security;
 using QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.DTOs;
 using QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Services;
 using QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes;
+using QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Persistence;
+using QuanLyChoThuePhongTroWeb.Domain.Enums;
 using Xunit;
 
 namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
@@ -38,6 +40,41 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             {
                 _access.Permissions.Add((10, id, EmployeeActionCodes.ReportRead));
             }
+        }
+
+        [Fact]
+        public async Task NhanVien_KhongXemLoiNhuan_KeCaKhiKhoangKySai()
+        {
+            DatNhanVien(1);
+            var r = await _service.GetLoiNhuanAsync(10, Filter(tuThang: 13));
+            Assert.Equal(ServiceErrorKind.Forbidden, r.ErrorKind);
+            Assert.Equal(0, _store.CallCount);
+        }
+
+        [Fact]
+        public async Task LoiNhuan_AmVaTySuat_KhiChiLonHonThu()
+        {
+            DatAdmin();
+            _store.LoiNhuanThu.Add(new BaoCaoLoiNhuanThuRow(2026, 1, 1, "Chi nhánh A", 100_000m));
+            _store.LoiNhuanChi.Add(new BaoCaoLoiNhuanChiRow(2026, 1, 1, "Chi nhánh A", DanhMucChiPhi.DienNuoc, 2, 150_000m));
+
+            var r = await _service.GetLoiNhuanAsync(1, Filter(tuThang: 1, denThang: 1));
+
+            Assert.True(r.Success);
+            Assert.Equal(-50_000m, r.Data!.LoiNhuan);
+            Assert.Equal(-50m, r.Data.TySuat);
+            Assert.Equal(2, r.Data.TheoDanhMuc[0].SoPhieu);
+            Assert.Equal(-50_000m, r.Data.TheoChiNhanh[0].LoiNhuan);
+        }
+
+        [Fact]
+        public async Task LoiNhuan_KhongCoThucThu_TySuatDeTrong()
+        {
+            DatAdmin();
+            _store.LoiNhuanChi.Add(new BaoCaoLoiNhuanChiRow(2026, 1, 1, "Chi nhánh A", DanhMucChiPhi.Khac, 1, 40_000m));
+            var r = await _service.GetLoiNhuanAsync(1, Filter(tuThang: 1, denThang: 1));
+            Assert.Equal(-40_000m, r.Data!.LoiNhuan);
+            Assert.Null(r.Data.TySuat);
         }
 
         [Fact]
@@ -177,7 +214,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
                 (BaoCaoTab.CongNo, "XuatCongNo", "cong-no"),
                 (BaoCaoTab.CongSuat, "XuatCongSuatPhong", "cong-suat"),
                 (BaoCaoTab.HopDong, "XuatHopDong", "hop-dong"),
-                (BaoCaoTab.DienNuoc, "XuatDienNuoc", "dien-nuoc")
+                (BaoCaoTab.DienNuoc, "XuatDienNuoc", "dien-nuoc"),
+                (BaoCaoTab.LoiNhuan, "XuatLoiNhuan", "loi-nhuan")
             };
 
             foreach (var (tab, method, slug) in cases)

@@ -60,4 +60,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.Persistence
         decimal NuocCu,
         decimal NuocMoi,
         decimal DonGiaNuoc);
+
+    public sealed record BaoCaoLoiNhuanThuRow(int Nam, int Thang, int ChiNhanhId, string TenChiNhanh, decimal SoTien);
+    public sealed record BaoCaoLoiNhuanChiRow(int Nam, int Thang, int ChiNhanhId, string TenChiNhanh, DanhMucChiPhi DanhMuc, int SoPhieu, decimal SoTien);
 }

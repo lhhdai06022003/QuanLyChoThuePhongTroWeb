@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,6 +23,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public List<BaoCaoPhongRow> Phongs { get; } = new();
         public List<BaoCaoHopDongRow> HopDongs { get; } = new();
         public List<BaoCaoDienNuocRow> DienNuocs { get; } = new();
+        public List<BaoCaoLoiNhuanThuRow> LoiNhuanThu { get; } = new();
+        public List<BaoCaoLoiNhuanChiRow> LoiNhuanChi { get; } = new();
 
         private void Ghi(int? chiNhanhId, IReadOnlyCollection<int>? allowed, int tu = 0, int den = 0)
         {
@@ -86,6 +89,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         {
             Ghi(chiNhanhId, allowedBranchIds, tuKyKey, denKyKey);
             return Task.FromResult<IReadOnlyList<BaoCaoDienNuocRow>>(DienNuocs);
+        }
+
+        public Task<IReadOnlyList<BaoCaoLoiNhuanThuRow>> GetThucThuLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, DateTime tuUtc, DateTime denUtc, CancellationToken cancellationToken = default)
+        {
+            Ghi(chiNhanhId, allowedBranchIds);
+            return Task.FromResult<IReadOnlyList<BaoCaoLoiNhuanThuRow>>(LoiNhuanThu);
+        }
+
+        public Task<IReadOnlyList<BaoCaoLoiNhuanChiRow>> GetChiPhiLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, DateTime tuUtc, DateTime denUtc, CancellationToken cancellationToken = default)
+        {
+            Ghi(chiNhanhId, allowedBranchIds);
+            return Task.FromResult<IReadOnlyList<BaoCaoLoiNhuanChiRow>>(LoiNhuanChi);
         }
     }
 }

@@ -2,7 +2,7 @@
     'use strict';
 
     var cfg = window.baoCaoConfig || {};
-    var TABS = Array.isArray(cfg.tabs) && cfg.tabs.length ? cfg.tabs : ['doanh-thu', 'cong-no', 'cong-suat', 'hop-dong', 'dien-nuoc'];
+    var TABS = Array.isArray(cfg.tabs) && cfg.tabs.length ? cfg.tabs : ['doanh-thu', 'loi-nhuan', 'cong-no', 'cong-suat', 'hop-dong', 'dien-nuoc'];
     var fmtTien = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
     var fmtSo = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
     var fmtNguyen = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
@@ -393,12 +393,50 @@
         ], d.topPhong);
     }
 
+    function renderLoiNhuan(d, f) {
+        phamVi(d.phamVi);
+        veThe('cards-loi-nhuan', [
+            { label: 'Thực thu', value: tien(d.thucThu) },
+            { label: 'Chi phí', value: tien(d.chiPhi) },
+            { label: Number(d.loiNhuan) < 0 ? 'Lỗ' : 'Lợi nhuận', value: tien(d.loiNhuan) },
+            { label: 'Tỷ suất lợi nhuận', value: tyLe(d.tySuat) }
+        ]);
+        var m = mauTheme();
+        veBieuDo('loi-nhuan', 'chart-loi-nhuan', {
+            type: 'bar',
+            data: {
+                labels: d.theoKy.map(function (r) { return r.nhan; }),
+                datasets: [
+                    { label: 'Thực thu', data: d.theoKy.map(function (r) { return r.thucThu; }), backgroundColor: m.primary },
+                    { label: 'Chi phí', data: d.theoKy.map(function (r) { return r.chiPhi; }), backgroundColor: m.wait },
+                    { label: 'Lợi nhuận', type: 'line', data: d.theoKy.map(function (r) { return r.loiNhuan; }), borderColor: m.ok, backgroundColor: m.ok, tension: 0.2 }
+                ]
+            },
+            options: { scales: { y: { ticks: { callback: function (value) { return nguyen(value); } } } } }
+        });
+        var cotTien = [
+            { h: 'Thực thu', so: true, f: function (r) { return tien(r.thucThu); } },
+            { h: 'Chi phí', so: true, f: function (r) { return tien(r.chiPhi); } },
+            { h: 'Lợi nhuận', so: true, f: function (r) { return tien(r.loiNhuan); } }
+        ];
+        veBang('bang-loi-nhuan-ky', [{ h: 'Tháng', f: function (r) { return r.nhan; } }].concat(cotTien), d.theoKy);
+        veBang('bang-loi-nhuan-danh-muc', [
+            { h: 'Danh mục', f: function (r) { return r.tenDanhMuc; } },
+            { h: 'Số phiếu', so: true, f: function (r) { return nguyen(r.soPhieu); } },
+            { h: 'Số tiền', so: true, f: function (r) { return tien(r.soTien); } },
+            { h: 'Tỷ lệ', so: true, f: function (r) { return tyLe(r.tyLe); } }
+        ], d.theoDanhMuc);
+        $('#wrap-loi-nhuan-cn').toggleClass('d-none', !!f.chiNhanhId);
+        if (!f.chiNhanhId) veBang('bang-loi-nhuan-cn', [{ h: 'Chi nhánh', f: function (r) { return r.nhan; } }].concat(cotTien), d.theoChiNhanh);
+    }
+
     var RENDER = {
         'doanh-thu': renderDoanhThu,
         'cong-no': renderCongNo,
         'cong-suat': renderCongSuat,
         'hop-dong': renderHopDong,
-        'dien-nuoc': renderDienNuoc
+        'dien-nuoc': renderDienNuoc,
+        'loi-nhuan': renderLoiNhuan
     };
 
     // ----- Tải dữ liệu -----

@@ -32,6 +32,43 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<BaoCaoLoiNhuanThuRow>> GetThucThuLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, DateTime tuUtc, DateTime denUtc, CancellationToken cancellationToken = default)
+        {
+            var query = _context.LichSuThanhToans.AsNoTracking()
+                .Where(l => !l.IsDeleted && !l.HoaDon.IsDeleted && l.NgayThanhToan >= tuUtc && l.NgayThanhToan < denUtc);
+            if (chiNhanhId.HasValue) query = query.Where(l => l.HoaDon.HopDong.PhongTro.ChiNhanhId == chiNhanhId.Value);
+            if (allowedBranchIds != null) query = query.Where(l => allowedBranchIds.Contains(l.HoaDon.HopDong.PhongTro.ChiNhanhId));
+
+            return await query.GroupBy(l => new
+                {
+                    Nam = l.NgayThanhToan.AddHours(7).Year,
+                    Thang = l.NgayThanhToan.AddHours(7).Month,
+                    l.HoaDon.HopDong.PhongTro.ChiNhanhId,
+                    l.HoaDon.HopDong.PhongTro.ChiNhanh.TenChiNhanh
+                })
+                .Select(g => new BaoCaoLoiNhuanThuRow(g.Key.Nam, g.Key.Thang, g.Key.ChiNhanhId, g.Key.TenChiNhanh, g.Sum(l => l.SoTienThanhToan)))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<BaoCaoLoiNhuanChiRow>> GetChiPhiLoiNhuanAsync(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, DateTime tuUtc, DateTime denUtc, CancellationToken cancellationToken = default)
+        {
+            var query = _context.PhieuChis.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.NgayChi >= tuUtc && p.NgayChi < denUtc);
+            if (chiNhanhId.HasValue) query = query.Where(p => p.ChiNhanhId == chiNhanhId.Value);
+            if (allowedBranchIds != null) query = query.Where(p => allowedBranchIds.Contains(p.ChiNhanhId));
+
+            return await query.GroupBy(p => new
+                {
+                    Nam = p.NgayChi.AddHours(7).Year,
+                    Thang = p.NgayChi.AddHours(7).Month,
+                    p.ChiNhanhId,
+                    p.ChiNhanh.TenChiNhanh,
+                    p.DanhMuc
+                })
+                .Select(g => new BaoCaoLoiNhuanChiRow(g.Key.Nam, g.Key.Thang, g.Key.ChiNhanhId, g.Key.TenChiNhanh, g.Key.DanhMuc, g.Count(), g.Sum(p => p.SoTien)))
+                .ToListAsync(cancellationToken);
+        }
+
         // Hóa đơn đã gửi, chưa xóa, kỳ nằm trong khoảng; lọc chi nhánh qua phòng của hợp đồng (giống DashboardStore).
         private IQueryable<HoaDon> HoaDonDaGui(int? chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds, int tuKyKey, int denKyKey)
         {

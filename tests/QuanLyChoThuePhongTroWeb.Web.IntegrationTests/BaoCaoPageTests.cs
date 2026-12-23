@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using ClosedXML.Excel;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
 using QuanLyChoThuePhongTroWeb.Domain.Entities;
 using QuanLyChoThuePhongTroWeb.Domain.Enums;
 using QuanLyChoThuePhongTroWeb.Infrastructure.Persistence;
@@ -90,6 +91,10 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{Page}/DuLieu?tab=doanh-thu&chiNhanhId={world.BranchB}")).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"{Page}/DuLieu?tab=cong-no")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{Page}/XuatExcel?tab=doanh-thu&chiNhanhId={world.BranchB}")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{Page}/DuLieu?tab=loi-nhuan")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"{Page}/XuatExcel?tab=loi-nhuan")).StatusCode);
+            var html = await (await client.GetAsync($"{Page}?tab=loi-nhuan")).Content.ReadAsStringAsync();
+            Assert.DoesNotContain("id=\"tab-loi-nhuan\"", html);
         }
 
         [Fact]
@@ -155,6 +160,40 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             using var wb = new XLWorkbook(new MemoryStream(await excel.Content.ReadAsByteArrayAsync()));
             var cell = wb.Worksheet("Tổng hợp").Column(1).CellsUsed().First(c => c.GetString() == "Đã thu").CellRight();
             Assert.Equal((double)daThu, cell.GetDouble());
+        }
+
+        [Fact]
+        public async Task Admin_LoiNhuan_TinhTheoNgayThuChi_VaXuatExcel()
+        {
+            var world = await BranchScopeKit.SeedAsync(_factory);
+            await SeedInvoiceWithCashAsync(world.ContractA);
+            using (var scope = _factory.Services.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                var adminId = await db.NguoiDungs.Where(x => x.TenDangNhap == world.Admin).Select(x => x.NguoiDungId).SingleAsync();
+                db.PhieuChis.Add(new PhieuChi
+                {
+                    MaPhieu = $"PC-TEST-{Guid.NewGuid():N}"[..20], ChiNhanhId = world.BranchA,
+                    DanhMuc = DanhMucChiPhi.DienNuoc, SoTien = 550_000m,
+                    NgayChi = DateTime.UtcNow, NoiDung = "Tiền điện", HinhThucChi = HinhThucChi.ChuyenKhoan,
+                    NguoiTaoId = adminId, NgayTao = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+            var (client, _) = await BranchScopeKit.LoginAsync(_factory, world.Admin, Page);
+            var (thang, nam) = KyHienTaiVn();
+            var query = $"tab=loi-nhuan&chiNhanhId={world.BranchA}&tuThang={thang}&tuNam={nam}&denThang={thang}&denNam={nam}";
+            var response = await client.GetAsync($"{Page}/DuLieu?{query}");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal(400_000m, doc.RootElement.GetProperty("thucThu").GetDecimal());
+            Assert.Equal(550_000m, doc.RootElement.GetProperty("chiPhi").GetDecimal());
+            Assert.Equal(-150_000m, doc.RootElement.GetProperty("loiNhuan").GetDecimal());
+            var excel = await client.GetAsync($"{Page}/XuatExcel?{query}");
+            Assert.Equal(HttpStatusCode.OK, excel.StatusCode);
+            using var wb = new XLWorkbook(new MemoryStream(await excel.Content.ReadAsByteArrayAsync()));
+            Assert.Equal(3, wb.Worksheets.Count);
+            Assert.Equal("Theo danh mục", wb.Worksheet(3).Name);
         }
 
         [Fact]

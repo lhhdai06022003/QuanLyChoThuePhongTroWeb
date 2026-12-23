@@ -8,7 +8,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.DTOs
         CongNo,
         CongSuat,
         HopDong,
-        DienNuoc
+        DienNuoc,
+        LoiNhuan
     }
 
     // Slug trên URL: doanh-thu | cong-no | cong-suat | hop-dong | dien-nuoc.
@@ -23,6 +24,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.BaoCaos.DTOs
                 BaoCaoTab.CongSuat => "cong-suat",
                 BaoCaoTab.HopDong => "hop-dong",
                 BaoCaoTab.DienNuoc => "dien-nuoc",
+                BaoCaoTab.LoiNhuan => "loi-nhuan",
                 _ => "doanh-thu"
             };
         }

@@ -31,7 +31,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             // Giao diện theo vai trò; chặn thật nằm ở BaoCaoService (nhân viên không xem doanh thu).
             var laAdmin = User.IsInRole("Admin");
             var tabHopLe = BaoCaoTabs.TryParse(tab, out var parsed) ? parsed : (laAdmin ? BaoCaoTab.DoanhThu : BaoCaoTab.CongNo);
-            if (!laAdmin && tabHopLe == BaoCaoTab.DoanhThu)
+            if (!laAdmin && (tabHopLe == BaoCaoTab.DoanhThu || tabHopLe == BaoCaoTab.LoiNhuan))
             {
                 tabHopLe = BaoCaoTab.CongNo;
             }
@@ -62,6 +62,11 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
                 case BaoCaoTab.DoanhThu:
                 {
                     var r = await _service.GetDoanhThuAsync(CurrentActorId, filter, cancellationToken);
+                    return r.Success ? Ok(r.Data) : this.ToErrorResult(r);
+                }
+                case BaoCaoTab.LoiNhuan:
+                {
+                    var r = await _service.GetLoiNhuanAsync(CurrentActorId, filter, cancellationToken);
                     return r.Success ? Ok(r.Data) : this.ToErrorResult(r);
                 }
                 case BaoCaoTab.CongNo:
