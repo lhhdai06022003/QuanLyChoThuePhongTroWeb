@@ -24,3 +24,4 @@
 
 - `spec.md`: đặc tả, người dùng đã duyệt v1 (02/11/2026).
 - `plan.md`: viết sau khi spec được duyệt.
+- [huan-luyen/](huan-luyen/): notebook train lại model trên Colab (`train-lai-model-dong-ho.ipynb`) và kết quả (`KET-QUA.md`). Ảnh huấn luyện không đưa vào repo.

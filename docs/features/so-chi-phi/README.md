@@ -5,7 +5,7 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 | Tài liệu | Trạng thái |
 | --- | --- |
 | [spec.md](spec.md) | v2, người dùng đã duyệt 13/12/2026 (chốt 4 câu ở mục 9 theo đề xuất) |
-| [plan.md](plan.md) | Xong 8/8 task (23/12/2026), chưa gộp `master` |
+| [plan.md](plan.md) | Xong 8/8 task (23/12/2026), đã gộp `master` và deploy Azure 24/12/2026 |
 | [review.md](review.md) | Biên bản soát và sửa ngày 23/12/2026 |
 | Code | Entity, migration, service/store, màn Phiếu chi, tab Lợi nhuận và Excel, KPI Dashboard, tool AI cho Admin |
 
@@ -17,7 +17,7 @@ Giai đoạn 1 của lộ trình sau triển khai Azure (xem mục "Lộ trình 
 
 - Sau khi gộp `master` và sửa lỗi: build PASS; Domain 151, Application 2968, Infrastructure 747 (1 bỏ qua), Web 1087, tất cả PASS trên DB test.
 - Trình duyệt: Admin và nhân viên, sáng, tối, 1440px và 375px. Chi tiết ở [review.md](review.md).
-- Tải ảnh chứng từ lên Cloudinary thật: PASS. Chưa chạy: hỏi trợ lý AI với khóa thật.
+- Tải ảnh chứng từ lên Cloudinary thật: PASS. Thử tay trên Azure 24/12/2026 (phiếu chi, báo cáo Lợi nhuận, trợ lý AI với khóa thật): PASS.
 
 Ba điểm người dùng đã chốt ngày 09/12/2026, trước khi viết spec:
 

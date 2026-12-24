@@ -30,7 +30,7 @@ Test thêm: `DashboardServiceTests.Admin_ChiPhiLoiNhuan_LayTronThangGioVietNam` 
 | Trình duyệt: Admin tạo, sửa, hủy, ghi từ sự cố, lọc; nhân viên đúng phạm vi và khóa sổ; sáng, tối, 375px | PASS |
 | Tải ảnh lên Cloudinary thật | PASS (người dùng tải, AI mở lại được ảnh trên trình duyệt) |
 | Quyền nhân viên: chi nhánh khác, tháng khóa sổ, tab, API và Excel lợi nhuận | PASS trên trình duyệt, DB test |
-| Hỏi trợ lý AI thật | CHƯA CHẠY (cần khóa dịch vụ thật) |
+| Hỏi trợ lý AI thật | PASS trên Azure 24/12/2026 (người dùng thử): hỏi lợi nhuận theo chi nhánh sau khi hủy phiếu thử, trả đúng 0; chưa hỏi lúc có số liệu khác 0 |
 
 ## Chuẩn hóa tiếng Việt (23/12/2026)
 

@@ -241,3 +241,9 @@ Thêm: `WEBSITES_PORT=8080`, `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_FO
 - Người dùng gửi thử giao dịch tiền vào từ SePay: Telegram (chat riêng) nhận được tin. 7.2 Telegram xác nhận chạy trên Azure. Chờ mô phỏng `TTPTHD1` đủ 1.218.000 để kiểm hóa đơn Đã thanh toán và email biên lai.
 - 30/11/2026: mô phỏng Tiền vào 1.218.000, nội dung `TTPTHD1`, tài khoản giả. Hóa đơn tháng 11 P.101 chuyển "Đã thanh toán"; Telegram "THU TIỀN TRỌ THÀNH CÔNG", trạng thái "ĐÃ THANH TOÁN ĐỦ", kèm mã giao dịch SePay; email biên lai "ĐÃ THU TIỀN", còn nợ 0đ; chuông "Đã nhận chuyển khoản 1.218.000đ – P.101". **8.1 xong.** Chưa chụp ảnh trường hợp sai nội dung (Telegram "cần xử lý tay").
 - 30/11/2026: **tạm hoãn 8.2 và Bước 9**, vì chưa có chủ trọ dùng thật (chưa có tài khoản ngân hàng thật để liên kết SePay). Trong lúc còn Test mode, QR trên hóa đơn trỏ tài khoản giả `0000000001`, nên chỉ dùng để trình diễn. Dữ liệu TEST giữ lại để demo, xóa khi bàn giao.
+
+## Deploy sổ chi phí và model đọc đồng hồ mới (24/12/2026)
+
+- Push `master` `7c4d47c`: CI/CD đạt cả hai job (test; build image và deploy). Web phục vụ bản mới từ 00:10, migration `AddPhieuChi` chạy lúc khởi động.
+- Thêm `AutoInvoiceOptions__NguongDoTinCay=0.75`, giữ `AutoInvoiceOptions__TuXacNhanAnhAi` tắt.
+- Người dùng thử tay, đều đạt: ghi phiếu chi 10.000 đ kèm ảnh, báo cáo Lợi nhuận tăng đúng rồi trở về sau khi hủy; gửi một ảnh đồng hồ (chưa ghi lại số đọc và thời gian); hỏi trợ lý AI lợi nhuận tháng 12/2026 theo chi nhánh.
