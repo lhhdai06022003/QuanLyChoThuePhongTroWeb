@@ -5,7 +5,7 @@ Rà soát toàn dự án tìm ra 14 lỗi logic, người dùng duyệt sửa c�
 | # | Lỗi | Quy tắc sau khi sửa |
 | --- | --- | --- |
 | 1 | Tiền điện nước bị nhân tỷ lệ ngày ở | Một hợp đồng trong tháng thì tính đủ số đồng hồ, kể cả vào hoặc ra giữa tháng. Nhiều hợp đồng thì chia theo ngày ở của từng hợp đồng trên tổng ngày có người ở, và không tính quá phần hóa đơn khác của kỳ đã tính (`PhanBoDienNuoc`) |
-| 2 | Tạo hợp đồng trên phòng khách khác đã đặt cọc | Phòng đang giữ chỗ (đã nhận đủ tiền) chỉ ký được từ màn Giữ chỗ |
+| 2 | Tạo hợp đồng trên phòng khách khác đã đặt cọc | Phòng đang giữ chỗ (đã nhận đủ tiền) chỉ ký được từ màn Đặt cọc phòng |
 | 3 | Đơn giá điện nước lấy nhầm dịch vụ | Ưu tiên đúng loại, rồi tên/đơn vị theo đồng hồ; loại "điện thoại", "nước uống"... (`MeterServiceClassifier.ThuTuLayDonGia`) |
 | 4 | Trả phòng đúng ngày 1 không lập được hóa đơn | Ngày 1 là một ngày ở, hợp đồng vẫn vào danh sách lập hóa đơn |
 | 5 | Dịch vụ đã xóa khỏi bảng giá vẫn tính tiền | Xóa bảng giá thì đóng đăng ký của các phòng: tính tới ngày xóa. Đăng ký còn mở trên bảng giá đã xóa từ trước thì không tính |
@@ -35,6 +35,8 @@ Rà soát toàn dự án tìm ra 14 lỗi logic, người dùng duyệt sửa c�
 - Hóa đơn đã phát hành khóa chỉ số của kỳ. Khách mới vào cùng tháng sau đó không bị tính điện nước trong tháng này, phần dùng thật nằm ở kỳ sau.
 
 ## Kiểm thử
+
+- Thử tay trên trình duyệt với DB test 28/12/2026 (agent), đạt: ký hợp đồng không email rồi đăng nhập bằng số điện thoại và bị bắt đổi mật khẩu; hóa đơn khách vào 16/12 tính đủ 100 kWh và 10 m³; sửa hợp đồng không tự tick dịch vụ; phòng đã đặt cọc bị chặn. Ảnh 07–12 trong `hinhanhprojectdemo`.
 
 - `Infrastructure.IntegrationTests/Persistence/SuaLoiLogicTests.cs`: 24 ca, 21 ca đỏ trước khi sửa, 3 ca còn lại giữ hành vi đúng sẵn có.
 - `Application.UnitTests/NguoiDungServiceTests.cs`: 5 ca cho lỗi 14. `InvoiceAdjustmentServiceTests`: ca xem trước điều chỉnh đổi theo quy tắc 1.

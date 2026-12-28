@@ -18,7 +18,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
     public class HopDongService : IHopDongService, IHopDongCreation
     {
         private const string KhongCoQuyen = "Bạn không có quyền thao tác hợp đồng tại chi nhánh này.";
-        private const string PhongDangGiuCho = "Phòng đang được giữ cho khách đã nộp tiền giữ chỗ. Hãy tạo hợp đồng từ màn Giữ chỗ, hoặc kết thúc giữ chỗ đó trước.";
+        private const string PhongDangGiuCho = "Phòng đang được giữ cho khách đã nộp tiền giữ chỗ. Hãy tạo hợp đồng từ màn Đặt cọc phòng, hoặc kết thúc giữ chỗ đó trước.";
 
         private readonly IHopDongStore _store;
         private readonly IUnitOfWork _unitOfWork;
@@ -127,7 +127,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
             try
             {
                 await _store.LockRoomForContractAsync(input.PhongTroId);
-                // Phòng đã nhận đủ tiền giữ chỗ chỉ ký được từ màn Giữ chỗ (đi qua CreateInTransactionAsync), để tiền đó trừ vào cọc đúng khách.
+                // Phòng đã nhận đủ tiền giữ chỗ chỉ ký được từ màn Đặt cọc phòng (đi qua CreateInTransactionAsync), để tiền đó trừ vào cọc đúng khách.
                 if (await _store.HasActiveReservationAsync(input.PhongTroId))
                     return ServiceResult.Fail(PhongDangGiuCho);
 

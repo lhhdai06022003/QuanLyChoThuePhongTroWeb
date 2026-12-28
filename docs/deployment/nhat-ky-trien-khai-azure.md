@@ -34,7 +34,7 @@ Phần triển khai đã xong tới hết 8.1 (30/11/2026). Web chạy trên Azu
    - Chuyển 10.000đ, nội dung sai: Telegram phải báo "cần xử lý tay".
 4. **Telegram (tùy chọn):** đổi `Telegram__DefaultChatId` từ chat riêng sang nhóm của chủ trọ (thêm bot vào nhóm; Chat ID của nhóm là số âm).
 5. **Email:** kiểm `ContractAlertSettings__AdminEmail` là email của chủ trọ.
-6. **Dữ liệu TEST:** xóa theo thứ tự hóa đơn → hợp đồng → người thuê → phòng → chi nhánh (CNTEST). Sau đó tạo dữ liệu thật.
+6. **Dữ liệu TEST:** xóa bằng script, xem mục "Xóa dữ liệu TEST" cuối file (xóa trên web chỉ ẩn dữ liệu và không xóa được hợp đồng gia hạn, hợp đồng đã có hóa đơn).
 7. **Bước 9 (tùy chọn):** tên miền riêng. Đổi tên miền thì phải sửa `OnlinePayment__PublicBaseUrl` và URL webhook SePay.
 
 ## Giá trị cần nhớ (không bí mật)
@@ -247,3 +247,17 @@ Thêm: `WEBSITES_PORT=8080`, `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_FO
 - Push `master` `7c4d47c`: CI/CD đạt cả hai job (test; build image và deploy). Web phục vụ bản mới từ 00:10, migration `AddPhieuChi` chạy lúc khởi động.
 - Thêm `AutoInvoiceOptions__NguongDoTinCay=0.75`, giữ `AutoInvoiceOptions__TuXacNhanAnhAi` tắt.
 - Người dùng thử tay, đều đạt: ghi phiếu chi 10.000 đ kèm ảnh, báo cáo Lợi nhuận tăng đúng rồi trở về sau khi hủy; gửi một ảnh đồng hồ (chưa ghi lại số đọc và thời gian); hỏi trợ lý AI lợi nhuận tháng 12/2026 theo chi nhánh.
+
+## Xóa dữ liệu TEST (28/12/2026)
+
+- Đã kiểm: server `trosync-db-vn` có sao lưu tự động mỗi ngày, giữ 7 ngày; vào `psql` bằng Cloud Shell được. DB có hai chi nhánh: `CNTEST` (ID 3, test) và `GD` Giang Điền (ID 5, thật).
+- Script [xoa-chi-nhanh-test.sql](xoa-chi-nhanh-test.sql) chỉ xóa `CNTEST`, không tự COMMIT, tự dừng nếu số liệu chi nhánh khác thay đổi. Đã chạy thử trên DB test rồi ROLLBACK.
+- Cách chạy: Cloud Shell → Manage files → Upload file script; vào `psql`; gõ `\i xoa-chi-nhanh-test.sql`; đọc kết quả; `COMMIT;` hoặc `ROLLBACK;`.
+- [x] Chạy trên Azure 28/12/2026: người dùng báo đã `COMMIT`. Trước khi lưu, script in ra: xóa 1 phòng, 2 hợp đồng (gốc và gia hạn), 1 hóa đơn, 2 bản ghi điện nước, 1 ảnh đồng hồ, 1 phiếu chi, 1 người thuê TEST cùng tài khoản và 4 thông báo, chi nhánh `CNTEST`.
+- Giang Điền giữ nguyên trước và sau: 15 phòng, 1 hợp đồng, 1 hóa đơn 1.118.129 đ.
+- [x] Kiểm lại trên web (sơ đồ phòng, báo cáo của Giang Điền): người dùng xác nhận 28/12/2026.
+- [x] Hóa đơn 1.118.129 đ của Giang Điền, so tiền điện nước với số đồng hồ (bản trên Azure chưa có phần sửa tính đủ số đồng hồ): người dùng xác nhận 28/12/2026.
+- [x] Quê quán của người thuê từng bị bấm Sửa: người dùng xác nhận 28/12/2026.
+- [ ] Mã QR trên hóa đơn: SePay còn Test mode thì QR trỏ tài khoản giả `0000000001`, chưa cho khách quét để chuyển tiền thật (Bước 8.2).
+- [ ] Tùy chọn: xóa hai ảnh test trên Cloudinary `room_listings/f8b48f30b10d847fdc45ab16c2efcf5b_jxertz` và `meter_readings/dien_001_gxwa8e`.
+- [x] 19 người thuê (ID 3–21) chưa có hợp đồng trên hệ thống: ai đang ở thật thì cần lập hợp đồng để tính tiền. Người dùng xác nhận 28/12/2026.
