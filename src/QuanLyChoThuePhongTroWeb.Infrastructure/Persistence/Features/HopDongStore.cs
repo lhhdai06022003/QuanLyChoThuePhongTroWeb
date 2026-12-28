@@ -73,8 +73,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             }
             if (request.StartDate.HasValue && request.EndDate.HasValue)
             {
-                var startUtc = DateTime.SpecifyKind(request.StartDate.Value.Date, DateTimeKind.Utc);
-                var endUtc = DateTime.SpecifyKind(request.EndDate.Value.Date, DateTimeKind.Utc).AddDays(1).AddTicks(-1);
+                // Ngày lọc là ngày Việt Nam; hợp đồng gia hạn lưu đúng 0 giờ Việt Nam (17:00Z hôm trước).
+                var startUtc = DateTime.SpecifyKind(request.StartDate.Value.Date, DateTimeKind.Utc).AddHours(-7);
+                var endUtc = DateTime.SpecifyKind(request.EndDate.Value.Date, DateTimeKind.Utc).AddDays(1).AddHours(-7).AddTicks(-1);
                 query = query.Where(x => x.ThoiDiemBatDau >= startUtc && x.ThoiDiemBatDau <= endUtc);
             }
 
@@ -249,6 +250,40 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 x.TrangThaiHopDong == TrangThaiHopDong.DangHoatDong &&
                 !x.IsDeleted, cancellationToken);
         }
+
+        public async Task<HopDong?> GetOverlappingContractAsync(int phongTroId, DateTime thoiDiemBatDauUtc, DateTime? thoiDiemKetThucUtc, int? excludeHopDongId = null, CancellationToken cancellationToken = default)
+        {
+            // Sau ngày bắt đầu mới (giờ Việt Nam), tức từ 0 giờ ngày hôm sau.
+            var sauNgayBatDauUtc = DauNgayVnUtc(thoiDiemBatDauUtc).AddDays(1);
+            var query = _context.HopDongs.AsNoTracking().Where(x =>
+                x.PhongTroId == phongTroId &&
+                !x.IsDeleted &&
+                x.TrangThaiHopDong != TrangThaiHopDong.DaHuy &&
+                x.ThoiDiemKetThuc != null && x.ThoiDiemKetThuc >= sauNgayBatDauUtc &&
+                (x.TrangThaiHopDong != TrangThaiHopDong.DaKetThuc || x.NgayCapNhat == null || x.NgayCapNhat >= sauNgayBatDauUtc));
+
+            if (thoiDiemKetThucUtc.HasValue)
+            {
+                var dauNgayKetThucUtc = DauNgayVnUtc(thoiDiemKetThucUtc.Value);
+                query = query.Where(x => x.ThoiDiemBatDau < dauNgayKetThucUtc);
+            }
+
+            if (excludeHopDongId.HasValue)
+            {
+                query = query.Where(x => x.HopDongId != excludeHopDongId.Value);
+            }
+
+            return await query.OrderByDescending(x => x.ThoiDiemKetThuc).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        private static DateTime DauNgayVnUtc(DateTime utc) => DateTime.SpecifyKind(utc.AddHours(7).Date.AddHours(-7), DateTimeKind.Utc);
+
+        public Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default) =>
+            ActiveRoomHolds.Query(_context, DateTime.UtcNow).AnyAsync(x => x.PhongTroId == phongTroId, cancellationToken);
+
+        public Task<bool> HasInvoiceFromPeriodAsync(int hopDongId, int thang, int nam, CancellationToken cancellationToken = default) =>
+            _context.HoaDons.AnyAsync(h => h.HopDongId == hopDongId && !h.IsDeleted &&
+                (h.Nam > nam || (h.Nam == nam && h.Thang >= thang)), cancellationToken);
 
         public async Task<PhongTro?> GetPhongTroByIdAsync(int phongTroId, CancellationToken cancellationToken = default)
         {

@@ -32,7 +32,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             return (tienPhong, dienGiai, activeDays);
         }
 
-        public (decimal SoLuong, decimal SoTien, string DienGiai) TinhTienDienNuoc(decimal chiSoMoi, decimal chiSoCu, decimal donGia, string tenDichVu, int soNgayO, int tongNgayTrongThang)
+        public (decimal SoLuong, decimal SoTien, string DienGiai) TinhTienDienNuoc(decimal chiSoMoi, decimal chiSoCu, decimal donGia, string tenDichVu, int soNgayO, int tongNgayO)
         {
             if (chiSoMoi < chiSoCu)
             {
@@ -40,14 +40,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             }
 
             decimal tongTieuThu = chiSoMoi - chiSoCu;
-            decimal tyLe = (decimal)soNgayO / tongNgayTrongThang;
+            decimal tyLe = (decimal)soNgayO / tongNgayO;
             decimal soLuongTyLe = decimal.Round(tongTieuThu * tyLe, 3, MidpointRounding.AwayFromZero);
             decimal soTien = InvoiceMoney.RoundVnd(soLuongTyLe * donGia);
             
             string dienGiai = tenDichVu;
-            if (soNgayO < tongNgayTrongThang)
+            if (soNgayO < tongNgayO)
             {
-                dienGiai = $"{tenDichVu} (tỷ lệ {soNgayO}/{tongNgayTrongThang} ngày, {ChiSo.DinhDang(chiSoCu)} → {ChiSo.DinhDang(chiSoMoi)})";
+                dienGiai = $"{tenDichVu} (tỷ lệ {soNgayO}/{tongNgayO} ngày, {ChiSo.DinhDang(chiSoCu)} → {ChiSo.DinhDang(chiSoMoi)})";
             }
             else
             {

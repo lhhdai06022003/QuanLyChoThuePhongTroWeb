@@ -178,9 +178,10 @@
         html += '</div>';
         $container.html(html);
 
-        // Auto-check khi chỉ có đúng 1 dịch vụ tùy chọn
+        // Tạo mới và chỉ có đúng 1 dịch vụ tùy chọn thì tick sẵn. Mở lại hợp đồng/phòng đang có thì giữ đúng đăng ký đang lưu,
+        // nếu không bấm Lưu là khách bị tính tiền dịch vụ không chọn.
         let $optionalCheckboxes = $container.find('.dkdv-optional .dkdv-checkbox');
-        if ($optionalCheckboxes.length === 1 && !$optionalCheckboxes.first().is(':checked')) {
+        if (isNew && $optionalCheckboxes.length === 1 && !$optionalCheckboxes.first().is(':checked')) {
             $optionalCheckboxes.first().prop('checked', true);
             let $item = $optionalCheckboxes.first().closest('.dkdv-item');
             let dvId = $optionalCheckboxes.first().data('id');

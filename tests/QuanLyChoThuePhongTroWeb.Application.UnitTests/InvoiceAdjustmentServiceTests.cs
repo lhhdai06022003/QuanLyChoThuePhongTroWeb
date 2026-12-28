@@ -1266,7 +1266,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         }
 
         [Fact]
-        public async Task Preview_ContractStartedMidMonth_UsesDayProportion()
+        public async Task Preview_ContractStartedMidMonth_ChargesFullMeter_SplitsOnlyWithAnotherContract()
         {
             var h = new Harness();
             var snap = h.Auto.AdjustmentSnapshots[HoaDonId];
@@ -1285,9 +1285,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             Assert.True(result.Success, result.Message);
             var dien = result.Data!.Dien!;
-            Assert.Equal("Tiền điện (tỷ lệ 16/31 ngày, 100 → 130)", dien.TenDichVu);
-            Assert.Equal(15.484m, dien.SoLuong);
-            Assert.Equal(54_194m, dien.TongTien);
+            Assert.Equal("Tiền điện (100 → 130)", dien.TenDichVu);
+            Assert.Equal(30m, dien.SoLuong);
+            Assert.Equal(105_000m, dien.TongTien);
+
+            // Khách trước ở 01-04/10 (4 ngày) cùng phòng: chia 16/20.
+            h.MeterStore.ContractRanges.Add(new(snap.PhongTroId, 999, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), new DateTime(2026, 10, 4, 16, 59, 59, DateTimeKind.Utc)));
+
+            dien = (await h.Service.PreviewMeterLinesAsync(Actor, HoaDonId, 130m, 60m)).Data!.Dien!;
+
+            Assert.Equal("Tiền điện (tỷ lệ 16/20 ngày, 100 → 130)", dien.TenDichVu);
+            Assert.Equal(24m, dien.SoLuong);
+            Assert.Equal(84_000m, dien.TongTien);
         }
 
         [Fact]

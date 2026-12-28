@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuanLyChoThuePhongTroWeb.Application.Features.ChiNhanhs.Persistence;
 using QuanLyChoThuePhongTroWeb.Domain.Entities;
+using QuanLyChoThuePhongTroWeb.Domain.Enums;
 
 namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 {
@@ -38,6 +39,19 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return await _context.ChiNhanhs
                 .AnyAsync(c => c.MaChiNhanh.ToUpper() == normMa && c.ChiNhanhId != excludeId && !c.IsDeleted, cancellationToken);
         }
+
+        public async Task<ChiNhanh?> GetDeletedByMaAsync(string maChiNhanh, CancellationToken cancellationToken = default)
+        {
+            return await _context.ChiNhanhs
+                .FirstOrDefaultAsync(c => c.IsDeleted && c.MaChiNhanh == maChiNhanh, cancellationToken);
+        }
+
+        public Task<bool> HasActiveContractsAsync(int chiNhanhId, CancellationToken cancellationToken = default) =>
+            _context.HopDongs.AnyAsync(h => h.PhongTro.ChiNhanhId == chiNhanhId && !h.IsDeleted &&
+                h.TrangThaiHopDong == TrangThaiHopDong.DangHoatDong, cancellationToken);
+
+        public Task<bool> HasActiveReservationsAsync(int chiNhanhId, CancellationToken cancellationToken = default) =>
+            ActiveRoomHolds.Query(_context, DateTime.UtcNow).AnyAsync(x => x.PhongTro.ChiNhanhId == chiNhanhId, cancellationToken);
 
         public void Add(ChiNhanh chiNhanh)
         {

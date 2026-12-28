@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -7,6 +8,9 @@ using QuanLyChoThuePhongTroWeb.Domain.Enums;
 
 namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence
 {
+    // Thời hạn một hợp đồng (không tính hợp đồng đã hủy) có ở trong tháng đang xét.
+    public sealed record MeterContractRange(int PhongTroId, int HopDongId, DateTime ThoiDiemBatDau, DateTime? ThoiDiemKetThuc);
+
     public interface IMeterImageStore
     {
         Task<int?> GetBranchIdByRoomAsync(int phongTroId, CancellationToken cancellationToken = default);
@@ -50,6 +54,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence
         Task<IReadOnlySet<int>> GetPeriodIdsWithLockedInvoiceAsync(IReadOnlyList<int> periodRecordIds, CancellationToken cancellationToken = default);
         // Phòng mà HasContractInMonthAsync(phòng, thang, nam) trả true.
         Task<IReadOnlySet<int>> GetRoomsWithContractInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
+        // Hợp đồng của các phòng trong tháng (chưa xóa, chưa hủy), cùng điều kiện với IHoaDonStore.GetValidContractsForBillingAsync. AsNoTracking.
+        Task<IReadOnlyList<MeterContractRange>> GetContractRangesInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
         // Phòng có ít nhất một kỳ chưa xóa (mọi trạng thái) trước (thang, nam); cùng điều kiện với GetNearestPreviousPeriodAsync.
         Task<IReadOnlySet<int>> GetRoomsWithEarlierPeriodAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default);
         // Như GetPeriodRecordAsync cho nhiều phòng (theo dõi thay đổi, kèm ảnh); khóa của từ điển là PhongTroId.

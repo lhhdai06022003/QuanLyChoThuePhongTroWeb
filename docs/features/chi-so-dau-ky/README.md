@@ -32,4 +32,4 @@ Cho phép chốt kỳ điện nước đầu tiên của một phòng với ch�
 
 ## Ngoài phạm vi (ghi nhận)
 
-- Hợp đồng bắt đầu giữa tháng thì lượng điện nước bị nhân với tỷ lệ ngày ở (`TinhTienDienNuoc`): cần quyết định nghiệp vụ riêng.
+- Hợp đồng bắt đầu giữa tháng thì lượng điện nước bị nhân với tỷ lệ ngày ở (`TinhTienDienNuoc`): đã quyết định và sửa 28/12/2026, tính đủ số đồng hồ, xem [sua-loi-logic](../sua-loi-logic/README.md).

@@ -89,6 +89,17 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             public Task<bool> IsTenantActiveInAnotherContractAsync(int nguoiThueId, int? excludeHopDongId = null, CancellationToken cancellationToken = default) =>
                 Task.FromResult(TenantActive);
 
+            public HopDong? OverlappingContract { get; set; }
+            public bool RoomReserved { get; set; }
+            public bool HasInvoiceFromPeriod { get; set; }
+
+            public Task<HopDong?> GetOverlappingContractAsync(int phongTroId, DateTime thoiDiemBatDauUtc, DateTime? thoiDiemKetThucUtc, int? excludeHopDongId = null, CancellationToken cancellationToken = default) =>
+                Task.FromResult(OverlappingContract);
+
+            public Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default) => Task.FromResult(RoomReserved);
+
+            public Task<bool> HasInvoiceFromPeriodAsync(int hopDongId, int thang, int nam, CancellationToken cancellationToken = default) => Task.FromResult(HasInvoiceFromPeriod);
+
             public Task<PhongTro?> GetPhongTroByIdAsync(int phongTroId, CancellationToken cancellationToken = default) =>
                 Task.FromResult(Room);
 

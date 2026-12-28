@@ -355,22 +355,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
                     return ServiceResult.Ok("Đã cập nhật ngày trả phòng.");
                 }
 
-                int mocThang = ngayTraPhong.Month;
-                int mocNam = ngayTraPhong.Year;
-                if (ngayKetThucCuVn.HasValue)
-                {
-                    if (ngayKetThucCuVn.Value.Year < mocNam ||
-                        (ngayKetThucCuVn.Value.Year == mocNam && ngayKetThucCuVn.Value.Month < mocThang))
-                    {
-                        mocThang = ngayKetThucCuVn.Value.Month;
-                        mocNam = ngayKetThucCuVn.Value.Year;
-                    }
-                }
-
+                var (mocThang, mocNam) = NgayTraPhongPolicy.KyBiAnhHuong(ngayKetThucCuVn, ngayTraPhong)!.Value;
                 if (await _store.HasInvoiceFromPeriodAsync(hopDongId, mocThang, mocNam, ct))
                 {
                     await transaction.RollbackAsync(ct);
-                    return ServiceResult.Fail($"Đã có hóa đơn từ T{mocThang}/{mocNam} trở đi tính theo ngày trả phòng cũ. Hủy các hóa đơn đó trước khi đổi ngày trả phòng.");
+                    return ServiceResult.Fail(NgayTraPhongPolicy.LoiDaCoHoaDon(mocThang, mocNam));
                 }
 
                 var ngayCuUtc = hopDong.ThoiDiemKetThuc;

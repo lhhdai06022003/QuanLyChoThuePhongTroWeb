@@ -307,7 +307,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
                         var assignments = cleanDb.NhanVienChiNhanhs.Where(x => x.NguoiDungId == u.NguoiDungId);
                         cleanDb.NhanVienChiNhanhs.RemoveRange(assignments);
                         await cleanDb.SaveChangesAsync();
-                        await cleanUserService.DeleteAsync(u.NguoiDungId);
+                        await cleanUserService.DeleteAsync(int.MaxValue, u.NguoiDungId);
                     }
 
                     cleanDb.HoaDons.RemoveRange(inv1, inv2);

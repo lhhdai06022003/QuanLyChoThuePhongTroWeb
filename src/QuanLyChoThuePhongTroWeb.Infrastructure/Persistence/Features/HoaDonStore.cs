@@ -40,7 +40,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                             !h.IsDeleted &&
                             h.TrangThaiHopDong != TrangThaiHopDong.DaHuy &&
                             h.ThoiDiemBatDau <= endUtc &&
-                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startUtc.AddDays(1)))
+                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startUtc))
                 .ToListAsync(cancellationToken);
         }
 
@@ -61,10 +61,13 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
         public async Task<IReadOnlyList<DangKyDichVu>> GetDangKyDichVusForBillingAsync(IReadOnlyList<int> roomIds, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default)
         {
+            // Xóa bảng giá thì đóng đăng ký (DichVuService), phần đã dùng vẫn tính. Đăng ký còn mở trên bảng giá đã xóa là
+            // dữ liệu có từ trước quy tắc đó: màn đăng ký không hiện để bỏ nên không tính tiền.
             return await _context.DangKyDichVus
                 .Include(d => d.DichVuChiNhanh)
                     .ThenInclude(dcn => dcn.DichVu)
                 .Where(d => roomIds.Contains(d.PhongTroId) &&
+                            (!d.DichVuChiNhanh.IsDeleted || d.NgayKetThuc != null) &&
                             d.NgayBatDau <= endUtc &&
                             (d.NgayKetThuc == null || d.NgayKetThuc >= startUtc))
                 .ToListAsync(cancellationToken);

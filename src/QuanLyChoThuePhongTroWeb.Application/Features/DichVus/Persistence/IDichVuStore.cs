@@ -25,6 +25,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Persistence
         Task<PhongTro?> GetPhongTroByIdAsync(int phongTroId, CancellationToken cancellationToken = default);
         Task<List<DichVuChiNhanh>> GetActiveDichVuChiNhanhsAsync(int chiNhanhId, CancellationToken cancellationToken = default);
         Task<List<DangKyDichVu>> GetActiveDangKyDichVusAsync(int phongTroId, CancellationToken cancellationToken = default);
+        // Đăng ký chưa kết thúc của mọi phòng trên một dòng bảng giá.
+        Task<List<DangKyDichVu>> GetOpenDangKyByBangGiaAsync(int dichVuChiNhanhId, CancellationToken cancellationToken = default);
+        // Dòng bảng giá đã xóa mềm của cùng chi nhánh và dịch vụ (chỉ mục duy nhất tính cả dòng đã xóa).
+        Task<DichVuChiNhanh?> GetDeletedDichVuChiNhanhAsync(int chiNhanhId, int dichVuId, CancellationToken cancellationToken = default);
         void AddDangKyDichVu(DangKyDichVu entity);
     }
 }

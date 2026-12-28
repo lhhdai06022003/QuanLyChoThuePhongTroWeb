@@ -33,6 +33,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             return !NonMeterNamePrefixes.Any(p => name.StartsWith(p, StringComparison.OrdinalIgnoreCase));
         }
 
+        public static bool TenKhongTheoDongHo(string? tenDichVu)
+        {
+            return NonMeterNamePrefixes.Any(p => (tenDichVu ?? string.Empty).Contains(p, StringComparison.OrdinalIgnoreCase));
+        }
+
         public static InvoiceLineKind Classify(LoaiDichVu? loaiDichVu, string? tenDichVu)
         {
             if (IsMeterLine(loaiDichVu, tenDichVu, LoaiDichVu.Dien, "điện")) return InvoiceLineKind.Dien;

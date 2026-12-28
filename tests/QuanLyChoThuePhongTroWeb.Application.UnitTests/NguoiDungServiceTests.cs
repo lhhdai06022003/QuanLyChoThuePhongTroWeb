@@ -28,6 +28,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             _throttle = new InMemoryLoginAttemptThrottle(new LoginThrottleOptions(), _time, new CapturingLogger<InMemoryLoginAttemptThrottle>());
         }
 
+        private const int AdminKhac = 999;
+
         private NguoiDungService Create(string? adminSeedPassword = null) =>
             new(_store, _unitOfWork, _passwords, new AdminSeedOptions { Password = adminSeedPassword }, _throttle);
 
@@ -433,10 +435,59 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         {
             var user = AddUser("khach@example.com", "Password123!", Role.KhachThue, "0901234567");
 
-            var result = await Create().UpdateUserAsync(user.NguoiDungId, AppRole.KhachThue, true, "0901 234 567", user.NguoiThueId);
+            var result = await Create().UpdateUserAsync(AdminKhac, user.NguoiDungId, AppRole.KhachThue, true, "0901 234 567", user.NguoiThueId);
 
             Assert.False(result.Success);
             Assert.Equal("hash:Password123!", user.MatKhauHash);
+        }
+
+        [Theory]
+        [InlineData(AppRole.NhanVien, true)]
+        [InlineData(AppRole.Admin, false)]
+        public async Task Update_AdminTuHaQuyenHoacTuKhoa_BiChan(AppRole role, bool isActive)
+        {
+            var admin = AddUser("admin01", "Password123!", Role.Admin);
+
+            var result = await Create().UpdateUserAsync(admin.NguoiDungId, admin.NguoiDungId, role, isActive, null, null);
+
+            Assert.False(result.Success);
+            Assert.Equal((Role.Admin, true), (admin.Role, admin.IsActive));
+        }
+
+        [Fact]
+        public async Task Update_AdminTuDoiMatKhau_VanDuoc()
+        {
+            var admin = AddUser("admin01", "Password123!", Role.Admin);
+
+            var result = await Create().UpdateUserAsync(admin.NguoiDungId, admin.NguoiDungId, AppRole.Admin, true, "MatKhauMoi456!", null);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal("hash:MatKhauMoi456!", admin.MatKhauHash);
+        }
+
+        [Fact]
+        public async Task Update_AdminKhacHaQuyen_VanDuoc()
+        {
+            var admin = AddUser("admin01", "Password123!", Role.Admin);
+
+            var result = await Create().UpdateUserAsync(AdminKhac, admin.NguoiDungId, AppRole.NhanVien, true, null, null);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal(Role.NhanVien, admin.Role);
+        }
+
+        [Fact]
+        public async Task Delete_TuXoaChinhMinh_BiChan_NguoiKhacThiDuoc()
+        {
+            var admin = AddUser("admin01", "Password123!", Role.Admin);
+
+            var tuXoa = await Create().DeleteAsync(admin.NguoiDungId, admin.NguoiDungId);
+            Assert.False(tuXoa.Success);
+            Assert.False(admin.IsDeleted);
+
+            var nguoiKhac = await Create().DeleteAsync(AdminKhac, admin.NguoiDungId);
+            Assert.True(nguoiKhac.Success, nguoiKhac.Message);
+            Assert.True(admin.IsDeleted);
         }
 
         [Fact]
@@ -444,7 +495,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         {
             var user = AddUser("nhanvien01", "Password123!", Role.NhanVien);
 
-            var result = await Create().UpdateUserAsync(user.NguoiDungId, AppRole.NhanVien, false, null, null);
+            var result = await Create().UpdateUserAsync(AdminKhac, user.NguoiDungId, AppRole.NhanVien, false, null, null);
 
             Assert.True(result.Success, result.Message);
             Assert.False(user.IsActive);

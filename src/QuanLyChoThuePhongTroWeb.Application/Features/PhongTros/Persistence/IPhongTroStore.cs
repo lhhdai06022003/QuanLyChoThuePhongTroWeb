@@ -14,6 +14,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.PhongTros.Persistence
         Task<PhongTro?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
         Task<bool> ExistsSoPhongAsync(string soPhong, int chiNhanhId, int excludeId = 0, CancellationToken cancellationToken = default);
         Task<bool> HasActiveHopDongAsync(int phongTroId, CancellationToken cancellationToken = default);
+        // Phòng đang được giữ cho khách đã nộp đủ tiền giữ chỗ.
+        Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default);
         Task<int> GetActiveMembersCountForActiveContractAsync(int phongTroId, CancellationToken cancellationToken = default);
         Task<List<PhongTro>> GetDanhSachPhongTroConTrongAsync(IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
         Task<List<PhongCardRes>> GetSoDoPhongAsync(int chiNhanhId, IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);

@@ -11,11 +11,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
         Task<IEnumerable<NguoiDungRes>> GetAllAsync();
         Task<NguoiDungRes?> GetByIdAsync(int id);
         Task<ServiceResult> AddAsync(CreateNguoiDungReq req);
-        Task<ServiceResult> DeleteAsync(int id);
+        Task<ServiceResult> DeleteAsync(int actorId, int id);
         Task<SeedAdminResult> SeedAdminAccountAsync();
         Task<UserAuthDto?> ValidateUserAsync(string username, string password);
         Task<LoginResult> LoginAsync(string tenDangNhap, string matKhau, string? clientKey);
-        Task<ServiceResult> UpdateUserAsync(int id, AppRole role, bool isActive, string? newPassword, int? nguoiThueId);
+        // Admin không tự hạ quyền, khóa hoặc xóa tài khoản của chính mình, nên hệ thống luôn còn ít nhất một Admin đăng nhập được.
+        Task<ServiceResult> UpdateUserAsync(int actorId, int id, AppRole role, bool isActive, string? newPassword, int? nguoiThueId);
         Task<ServiceResult> ChangePasswordAsync(int userId, string oldPassword, string newPassword);
         Task<ServiceResult> ResetPasswordToPhoneAsync(int id);
     }

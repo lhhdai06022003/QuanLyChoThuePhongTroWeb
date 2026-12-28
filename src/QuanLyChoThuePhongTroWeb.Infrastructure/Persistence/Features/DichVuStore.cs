@@ -188,6 +188,19 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<DangKyDichVu>> GetOpenDangKyByBangGiaAsync(int dichVuChiNhanhId, CancellationToken cancellationToken = default)
+        {
+            return await _context.DangKyDichVus
+                .Where(x => x.DichVuChiNhanhId == dichVuChiNhanhId && x.NgayKetThuc == null)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<DichVuChiNhanh?> GetDeletedDichVuChiNhanhAsync(int chiNhanhId, int dichVuId, CancellationToken cancellationToken = default)
+        {
+            return await _context.DichVuChiNhanhs
+                .FirstOrDefaultAsync(x => x.ChiNhanhId == chiNhanhId && x.DichVuId == dichVuId && x.IsDeleted, cancellationToken);
+        }
+
         public void AddDangKyDichVu(DangKyDichVu entity)
         {
             _context.DangKyDichVus.Add(entity);

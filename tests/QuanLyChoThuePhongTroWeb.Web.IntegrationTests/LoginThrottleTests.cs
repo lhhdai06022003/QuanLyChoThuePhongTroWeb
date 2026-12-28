@@ -114,7 +114,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         private async Task DeleteAsync(int userId)
         {
             using var scope = _factory.Services.CreateScope();
-            await scope.ServiceProvider.GetRequiredService<INguoiDungService>().DeleteAsync(userId);
+            await scope.ServiceProvider.GetRequiredService<INguoiDungService>().DeleteAsync(int.MaxValue, userId);
         }
     }
 }

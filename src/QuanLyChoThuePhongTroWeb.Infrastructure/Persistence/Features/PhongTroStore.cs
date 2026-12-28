@@ -77,6 +77,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return await query.AnyAsync(cancellationToken);
         }
 
+        public Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default) =>
+            ActiveRoomHolds.Query(_context, DateTime.UtcNow).AnyAsync(x => x.PhongTroId == phongTroId, cancellationToken);
+
         public async Task<bool> HasActiveHopDongAsync(int phongTroId, CancellationToken cancellationToken = default)
         {
             return await _context.HopDongs.AnyAsync(h =>

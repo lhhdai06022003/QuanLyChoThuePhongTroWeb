@@ -154,6 +154,20 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
             bool exists = await _store.ExistsDichVuChiNhanhAsync(input.ChiNhanhId, input.DichVuId);
             if (exists) return (false, "Dịch vụ này đã được cài đặt giá cho chi nhánh đã chọn.");
 
+            // Đã từng có rồi xóa thì khôi phục dòng cũ (chỉ mục duy nhất tính cả dòng đã xóa). Phòng nào dùng tiếp phải đăng ký lại.
+            var daXoa = await _store.GetDeletedDichVuChiNhanhAsync(input.ChiNhanhId, input.DichVuId);
+            if (daXoa != null)
+            {
+                await DongDangKyAsync(daXoa.DichVuChiNhanhId, daXoa.NgayCapNhat ?? DateTime.UtcNow);
+                daXoa.IsDeleted = false;
+                daXoa.GiaDichVu = input.GiaDichVu;
+                daXoa.MacDinh = input.MacDinh;
+                daXoa.NgayCapNhat = DateTime.UtcNow;
+                _store.UpdateDichVuChiNhanh(daXoa);
+                await _unitOfWork.SaveChangesAsync();
+                return (true, null);
+            }
+
             var dcn = new DichVuChiNhanh
             {
                 ChiNhanhId = input.ChiNhanhId,
@@ -185,6 +199,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
             bool exists = await _store.ExistsDichVuChiNhanhAsync(input.ChiNhanhId, input.DichVuId, id);
             if (exists) return (false, "Dịch vụ này đã được cài đặt giá cho chi nhánh đã chọn.");
 
+            if ((dcn.ChiNhanhId != input.ChiNhanhId || dcn.DichVuId != input.DichVuId)
+                && await _store.GetDeletedDichVuChiNhanhAsync(input.ChiNhanhId, input.DichVuId) != null)
+                return (false, "Dịch vụ này đã có bảng giá đã xóa ở chi nhánh đã chọn. Hãy thêm mới bảng giá thay vì sửa dòng này.");
+
             dcn.ChiNhanhId = input.ChiNhanhId;
             dcn.DichVuId = input.DichVuId;
             dcn.GiaDichVu = input.GiaDichVu;
@@ -205,11 +223,21 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
             if (scope == null || !scope.CanAccessBranch(dcn.ChiNhanhId))
                 return ServiceResult.Forbidden(KhongCoQuyenBangGia);
 
+            // Đóng đăng ký của các phòng: phần đã dùng vẫn tính, từ sau hôm nay không tính nữa.
+            await DongDangKyAsync(id, DateTime.UtcNow);
             dcn.IsDeleted = true;
             dcn.NgayCapNhat = DateTime.UtcNow;
             _store.UpdateDichVuChiNhanh(dcn);
             await _unitOfWork.SaveChangesAsync();
             return ServiceResult.Ok();
+        }
+
+        private async Task DongDangKyAsync(int dichVuChiNhanhId, DateTime ketThucUtc)
+        {
+            foreach (var dk in await _store.GetOpenDangKyByBangGiaAsync(dichVuChiNhanhId))
+            {
+                dk.NgayKetThuc = ketThucUtc;
+            }
         }
 
         // ===== ĐĂNG KÝ DỊCH VỤ CHO PHÒNG =====
@@ -287,17 +315,29 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
                         {
                             if (existing.SoLuong != targetQty)
                             {
-                                existing.NgayKetThuc = item.NgayBatDau.HasValue
-                                    ? DateTime.SpecifyKind(item.NgayBatDau.Value.AddDays(-1), DateTimeKind.Utc)
-                                    : DateTime.UtcNow;
+                                // Form luôn gửi lại ngày bắt đầu đang lưu: giữ nguyên ngày đó nghĩa là đổi số lượng từ hôm nay,
+                                // chọn ngày muộn hơn là đổi từ ngày đó, chọn ngày sớm hơn là sửa lại cả đăng ký.
+                                var ngayCuVn = existing.NgayBatDau.AddHours(7).Date;
+                                var homNayVn = DateTime.UtcNow.AddHours(7).Date;
+                                var ngayChonVn = item.NgayBatDau?.Date ?? ngayCuVn;
+                                var apDungTu = ngayChonVn == ngayCuVn && homNayVn > ngayCuVn ? homNayVn : ngayChonVn;
 
-                                _store.AddDangKyDichVu(new DangKyDichVu
+                                if (apDungTu <= ngayCuVn)
                                 {
-                                    PhongTroId = input.PhongTroId,
-                                    DichVuChiNhanhId = item.DichVuChiNhanhId,
-                                    SoLuong = targetQty,
-                                    NgayBatDau = targetStart
-                                });
+                                    existing.SoLuong = targetQty;
+                                    existing.NgayBatDau = DateTime.SpecifyKind(apDungTu, DateTimeKind.Utc);
+                                }
+                                else
+                                {
+                                    existing.NgayKetThuc = DateTime.SpecifyKind(apDungTu.AddDays(-1), DateTimeKind.Utc);
+                                    _store.AddDangKyDichVu(new DangKyDichVu
+                                    {
+                                        PhongTroId = input.PhongTroId,
+                                        DichVuChiNhanhId = item.DichVuChiNhanhId,
+                                        SoLuong = targetQty,
+                                        NgayBatDau = DateTime.SpecifyKind(apDungTu, DateTimeKind.Utc)
+                                    });
+                                }
                             }
                             else
                             {

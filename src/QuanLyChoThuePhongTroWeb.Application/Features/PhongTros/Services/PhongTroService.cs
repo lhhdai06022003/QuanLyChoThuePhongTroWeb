@@ -158,6 +158,13 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.PhongTros.Services
                 }
             }
 
+            bool chuyenChiNhanh = phongTonTai.ChiNhanhId != model.ChiNhanhId;
+            bool chuyenBaoTri = domainTrangThai == TrangThaiPhong.BaoTri && phongTonTai.TrangThai != TrangThaiPhong.BaoTri;
+            if ((chuyenChiNhanh || chuyenBaoTri) && await _store.HasActiveReservationAsync(model.PhongTroId))
+            {
+                return ServiceResult.Fail("Không thể chuyển chi nhánh hoặc chuyển sang Bảo trì khi phòng đang được giữ chỗ cho khách đã nộp tiền!");
+            }
+
             // Cập nhật dữ liệu
             phongTonTai.ChiNhanhId = model.ChiNhanhId;
             phongTonTai.SoPhong = model.SoPhong;
@@ -192,6 +199,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.PhongTros.Services
             if (coHopDongHoatDong)
             {
                 return ServiceResult.Fail("Không thể xóa phòng trọ đang có hợp đồng hoạt động!");
+            }
+
+            if (await _store.HasActiveReservationAsync(id))
+            {
+                return ServiceResult.Fail("Không thể xóa phòng đang được giữ chỗ cho khách đã nộp tiền!");
             }
 
             phong.IsDeleted = true;

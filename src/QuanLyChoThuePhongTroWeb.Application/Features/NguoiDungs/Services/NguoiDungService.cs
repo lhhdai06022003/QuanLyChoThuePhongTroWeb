@@ -263,7 +263,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
             return ServiceResult.Ok("Thêm mới tài khoản thành công!");
         }
 
-        public async Task<ServiceResult> UpdateUserAsync(int id, AppRole role, bool isActive, string? newPassword, int? nguoiThueId)
+        public async Task<ServiceResult> UpdateUserAsync(int actorId, int id, AppRole role, bool isActive, string? newPassword, int? nguoiThueId)
         {
             var existingUser = await _store.GetActiveWithTenantByIdAsync(id);
             if (existingUser == null)
@@ -272,6 +272,16 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
             }
 
             var domainRole = (Role)(int)role;
+
+            if (actorId <= 0)
+            {
+                return ServiceResult.Forbidden("Yêu cầu bị từ chối.");
+            }
+
+            if (id == actorId && (domainRole != existingUser.Role || !isActive))
+            {
+                return ServiceResult.Fail("Bạn không thể tự đổi vai trò hoặc khóa tài khoản của chính mình. Hãy nhờ một Admin khác.");
+            }
 
             if (domainRole == Role.KhachVangLai && existingUser.Role != Role.KhachVangLai)
             {
@@ -356,8 +366,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
             return ServiceResult.Ok("Đặt lại mật khẩu thành số điện thoại thành công!");
         }
 
-        public async Task<ServiceResult> DeleteAsync(int id)
+        public async Task<ServiceResult> DeleteAsync(int actorId, int id)
         {
+            if (actorId <= 0)
+            {
+                return ServiceResult.Forbidden("Yêu cầu bị từ chối.");
+            }
+
+            if (id == actorId)
+            {
+                return ServiceResult.Fail("Bạn không thể tự xóa tài khoản của chính mình. Hãy nhờ một Admin khác.");
+            }
+
             var user = await _store.GetByIdAsync(id);
             if (user != null)
             {

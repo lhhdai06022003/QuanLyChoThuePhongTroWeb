@@ -21,6 +21,13 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Persistence
         Task<bool> IsRoomRentedAsync(int phongTroId, CancellationToken cancellationToken = default);
         Task<bool> IsTenantActiveInAnotherContractAsync(int nguoiThueId, int? excludeHopDongId = null, CancellationToken cancellationToken = default);
         Task<bool> IsRoomRentedExcludingContractAsync(int phongTroId, int excludeHopDongId, CancellationToken cancellationToken = default);
+        // Hợp đồng khác của phòng (chưa xóa, chưa hủy, có ngày kết thúc) còn ở sau ngày bắt đầu mới; trả hợp đồng kết thúc muộn nhất.
+        // Cho trùng đúng một ngày bàn giao. Hợp đồng đã kết thúc trước hạn thì tính tới lúc kết thúc thật (NgayCapNhat).
+        Task<HopDong?> GetOverlappingContractAsync(int phongTroId, DateTime thoiDiemBatDauUtc, DateTime? thoiDiemKetThucUtc, int? excludeHopDongId = null, CancellationToken cancellationToken = default);
+        // Phòng đang được giữ cho khách đã nộp đủ tiền giữ chỗ.
+        Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default);
+        // Có hóa đơn chưa hủy của hợp đồng từ kỳ (thang, nam) trở đi.
+        Task<bool> HasInvoiceFromPeriodAsync(int hopDongId, int thang, int nam, CancellationToken cancellationToken = default);
         Task<PhongTro?> GetPhongTroByIdAsync(int phongTroId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<string>> GetOverlappingLivingMemberNamesAsync(IReadOnlyList<int> memberIds, CancellationToken cancellationToken = default);
         Task<NguoiThue?> GetNguoiThueByIdAsync(int nguoiThueId, CancellationToken cancellationToken = default);

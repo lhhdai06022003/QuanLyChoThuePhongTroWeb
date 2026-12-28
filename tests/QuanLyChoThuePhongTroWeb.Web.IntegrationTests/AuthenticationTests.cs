@@ -312,7 +312,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
                 var user = allUsers.FirstOrDefault(u => u.TenDangNhap == username);
                 if (user != null)
                 {
-                    await nguoiDungService.DeleteAsync(user.NguoiDungId);
+                    await nguoiDungService.DeleteAsync(int.MaxValue, user.NguoiDungId);
                 }
             }
             catch

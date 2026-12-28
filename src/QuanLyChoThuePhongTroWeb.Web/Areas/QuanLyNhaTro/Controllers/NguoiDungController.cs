@@ -294,7 +294,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
 
             try
             {
-                var result = await _nguoiDungService.UpdateUserAsync(id, dataGiaoDien.Role, dataGiaoDien.IsActive, dataGiaoDien.MatKhauMoi, dataGiaoDien.NguoiThueId);
+                var result = await _nguoiDungService.UpdateUserAsync(CurrentActorId, id, dataGiaoDien.Role, dataGiaoDien.IsActive, dataGiaoDien.MatKhauMoi, dataGiaoDien.NguoiThueId);
                 return Json(result);
             }
             catch (Exception ex)
@@ -312,7 +312,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         {
             try
             {
-                var result = await _nguoiDungService.DeleteAsync(id);
+                var result = await _nguoiDungService.DeleteAsync(CurrentActorId, id);
                 return Json(result);
             }
             catch (Exception ex)

@@ -32,5 +32,15 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             var unit = (donVi ?? string.Empty).Trim().ToLowerInvariant();
             return unit is "kwh" or "m3" or "m³";
         }
+
+        // Thứ tự ưu tiên khi lấy đơn giá điện/nước từ bảng giá chi nhánh (nhỏ hơn là đúng hơn); null nghĩa là không phải dịch vụ theo đồng hồ
+        // dù tên có chữ "điện"/"nước" ("Bảo trì điện thoại", "Nước uống bình").
+        public static int? ThuTuLayDonGia(LoaiDichVu loaiDichVu, string? tenDichVu, string? donVi, LoaiDichVu? loaiCanTim, string tuKhoa)
+        {
+            if (loaiCanTim.HasValue && loaiDichVu == loaiCanTim.Value) return 0;
+            if (InvoiceMeterLine.TenKhongTheoDongHo(tenDichVu)) return null;
+            if (IsMeterBased(LoaiDichVu.Khac, tenDichVu, donVi)) return 1;
+            return loaiCanTim.HasValue && InvoiceMeterLine.IsMeterLine(null, tenDichVu, loaiCanTim.Value, tuKhoa) ? 2 : 3;
+        }
     }
 }

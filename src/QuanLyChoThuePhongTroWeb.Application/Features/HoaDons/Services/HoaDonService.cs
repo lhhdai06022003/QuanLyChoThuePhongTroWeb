@@ -91,6 +91,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             var existingInvoiceHopDongIds = await _store.GetExistingInvoiceContractIdsAsync(hopDongIds, thang, nam);
             var existingInvoiceHopDongIdsSet = new HashSet<int>(existingInvoiceHopDongIds);
 
+            var tongNgayOTheoPhong = hopDongs
+                .GroupBy(h => h.PhongTroId)
+                .ToDictionary(g => g.Key, g => PhanBoDienNuoc.TongNgayO(_calculatorService, g.Select(h => (h.ThoiDiemBatDau, h.ThoiDiemKetThuc)), thang, nam));
+            var daTinhTheoPhong = await PhanBoDienNuoc.TaiDaTinhAsync(_store, hopDongs, existingInvoiceHopDongIdsSet, dienNuocDict);
+
             var phongIdsCoHopDong = hopDongs.Select(h => h.PhongTroId).Distinct().ToHashSet();
 
             foreach (var p in phongTros)
@@ -138,8 +143,15 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                         previewItem.DaChotDienNuoc = true;
                         try
                         {
-                            var dienData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoDienMoi, dienNuoc.ChiSoDienCu, dienNuoc.DonGiaDien, "Tiền điện", previewItem.SoNgayO, daysInMonth);
-                            var nuocData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoNuocMoi, dienNuoc.ChiSoNuocCu, dienNuoc.DonGiaNuoc, "Tiền nước", previewItem.SoNgayO, daysInMonth);
+                            var tongNgayO = tongNgayOTheoPhong[hd.PhongTroId];
+                            var dienData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoDienMoi, dienNuoc.ChiSoDienCu, dienNuoc.DonGiaDien, "Tiền điện", previewItem.SoNgayO, tongNgayO);
+                            var nuocData = _calculatorService.TinhTienDienNuoc(dienNuoc.ChiSoNuocMoi, dienNuoc.ChiSoNuocCu, dienNuoc.DonGiaNuoc, "Tiền nước", previewItem.SoNgayO, tongNgayO);
+                            if (!previewItem.DaCoHoaDon)
+                            {
+                                var daTinh = daTinhTheoPhong.GetValueOrDefault(hd.PhongTroId);
+                                dienData = PhanBoDienNuoc.GioiHan(dienData, dienNuoc.ChiSoDienMoi - dienNuoc.ChiSoDienCu, daTinh.Dien, dienNuoc.DonGiaDien, "Tiền điện");
+                                nuocData = PhanBoDienNuoc.GioiHan(nuocData, dienNuoc.ChiSoNuocMoi - dienNuoc.ChiSoNuocCu, daTinh.Nuoc, dienNuoc.DonGiaNuoc, "Tiền nước");
+                            }
                             previewItem.TongTienDuKien += dienData.SoTien + nuocData.SoTien;
                         }
                         catch (InvalidOperationException)

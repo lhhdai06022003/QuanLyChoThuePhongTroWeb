@@ -35,6 +35,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
                 return Task.FromResult(false);
             }
 
+            public Task<ChiNhanh?> GetDeletedByMaAsync(string maChiNhanh, CancellationToken cancellationToken = default) => Task.FromResult<ChiNhanh?>(null);
+            public Task<bool> HasActiveContractsAsync(int chiNhanhId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+            public Task<bool> HasActiveReservationsAsync(int chiNhanhId, CancellationToken cancellationToken = default) => Task.FromResult(false);
             public void Add(ChiNhanh chiNhanh) => Added.Add(chiNhanh);
             public void Update(ChiNhanh chiNhanh) { }
         }

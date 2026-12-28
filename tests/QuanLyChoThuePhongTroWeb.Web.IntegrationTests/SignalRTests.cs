@@ -111,7 +111,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
                 {
                     if (u.TenDangNhap == username) userId = u.NguoiDungId;
                 }
-                if (userId.HasValue) await users.DeleteAsync(userId.Value);
+                if (userId.HasValue) await users.DeleteAsync(int.MaxValue, userId.Value);
             }
         }
     }

@@ -72,6 +72,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             }
 
             public Task<DataTableResponse<HopDongRes>> GetDataTableResponseAsync(HopDongFilterReq request, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+            public Task<HopDong?> GetOverlappingContractAsync(int phongTroId, DateTime thoiDiemBatDauUtc, DateTime? thoiDiemKetThucUtc, int? excludeHopDongId = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+            public Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+            public Task<bool> HasInvoiceFromPeriodAsync(int hopDongId, int thang, int nam, CancellationToken cancellationToken = default) => throw new NotImplementedException();
             public Task<HopDongDetailRes?> GetDetailByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
             public Task<HopDong?> GetByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
             public Task<HopDong?> GetActiveByIdAsync(int id, CancellationToken cancellationToken = default) => throw new NotImplementedException();

@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.DTOs;
 using QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Persistence;
+using QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services;
+using QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services;
 using QuanLyChoThuePhongTroWeb.Domain.Entities;
 using QuanLyChoThuePhongTroWeb.Domain.Enums;
 using QuanLyChoThuePhongTroWeb.Infrastructure.Persistence;
@@ -405,13 +407,39 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             var loai = keyword.Contains("điện") || keyword.Contains("dien") ? LoaiDichVu.Dien :
                        keyword.Contains("nước") || keyword.Contains("nuoc") ? LoaiDichVu.Nuoc : (LoaiDichVu?)null;
 
-            var query = from bg in _context.DichVuChiNhanhs
-                        join dv in _context.DichVus on bg.DichVuId equals dv.DichVuId
-                        where bg.ChiNhanhId == chiNhanhId && !bg.IsDeleted && !dv.IsDeleted
-                        where (loai.HasValue && dv.LoaiDichVu == loai.Value) || EF.Functions.ILike(dv.TenDichVu, $"%{keyword}%")
-                        select (decimal?)bg.GiaDichVu;
+            var ungVien = await (from bg in _context.DichVuChiNhanhs.AsNoTracking()
+                                 join dv in _context.DichVus on bg.DichVuId equals dv.DichVuId
+                                 where bg.ChiNhanhId == chiNhanhId && !bg.IsDeleted && !dv.IsDeleted
+                                 where (loai.HasValue && dv.LoaiDichVu == loai.Value) || EF.Functions.ILike(dv.TenDichVu, $"%{keyword}%")
+                                 orderby bg.DichVuChiNhanhId
+                                 select new { bg.GiaDichVu, dv.LoaiDichVu, dv.TenDichVu, dv.DonVi })
+                .ToListAsync(cancellationToken);
 
-            return await query.FirstOrDefaultAsync(cancellationToken) ?? 0m;
+            // Tên có chữ "điện"/"nước" chưa chắc là tiền theo đồng hồ ("Bảo trì điện thoại", "Nước uống bình"):
+            // xếp theo cùng quy tắc nhận diện với hóa đơn, loại hẳn các dịch vụ đó.
+            return ungVien
+                .Select(x => new { x.GiaDichVu, ThuTu = MeterServiceClassifier.ThuTuLayDonGia(x.LoaiDichVu, x.TenDichVu, x.DonVi, loai, keyword) })
+                .Where(x => x.ThuTu.HasValue)
+                .OrderBy(x => x.ThuTu)
+                .Select(x => x.GiaDichVu)
+                .FirstOrDefault();
+        }
+
+        public async Task<IReadOnlyList<MeterContractRange>> GetContractRangesInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+        {
+            if (roomIds.Count == 0) return Array.Empty<MeterContractRange>();
+
+            var (startUtc, nextStartUtc) = MeterPeriodPolicy.MonthRangeUtc(new MeterPeriod(thang, nam));
+            return await _context.HopDongs
+                .AsNoTracking()
+                .Where(h => roomIds.Contains(h.PhongTroId) &&
+                            !h.IsDeleted &&
+                            h.TrangThaiHopDong != TrangThaiHopDong.DaHuy &&
+                            h.ThoiDiemBatDau < nextStartUtc &&
+                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startUtc))
+                .OrderBy(h => h.HopDongId)
+                .Select(h => new MeterContractRange(h.PhongTroId, h.HopDongId, h.ThoiDiemBatDau, h.ThoiDiemKetThuc))
+                .ToListAsync(cancellationToken);
         }
 
         public async Task AddPeriodRecordAsync(DichVuDienNuocCuaPhong record, CancellationToken cancellationToken = default)

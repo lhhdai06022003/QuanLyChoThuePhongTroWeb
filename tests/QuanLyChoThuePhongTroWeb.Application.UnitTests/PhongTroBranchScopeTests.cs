@@ -46,6 +46,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
 
             public Task<bool> ExistsSoPhongAsync(string soPhong, int chiNhanhId, int excludeId = 0, CancellationToken cancellationToken = default) => Task.FromResult(false);
             public Task<bool> HasActiveHopDongAsync(int phongTroId, CancellationToken cancellationToken = default) => Task.FromResult(false);
+            public Task<bool> HasActiveReservationAsync(int phongTroId, CancellationToken cancellationToken = default) => Task.FromResult(false);
             public Task<int> GetActiveMembersCountForActiveContractAsync(int phongTroId, CancellationToken cancellationToken = default) => Task.FromResult(0);
 
             public Task<List<PhongTro>> GetDanhSachPhongTroConTrongAsync(IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default)

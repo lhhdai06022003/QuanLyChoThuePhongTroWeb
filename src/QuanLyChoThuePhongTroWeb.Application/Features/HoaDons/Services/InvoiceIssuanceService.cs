@@ -27,7 +27,6 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             DateTime StartOfMonthUtc,
             DateTime EndOfMonthUtc,
             DateTime NextMonthStartUtc,
-            int DaysInMonth,
             IReadOnlyList<HopDong> HopDongs);
 
         private readonly IInvoiceIssuanceStore _issuanceStore;
@@ -140,11 +139,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             var startOfMonthUtc = DateTime.SpecifyKind(startOfMonthVn.AddHours(-7), DateTimeKind.Utc);
             var endOfMonthUtc = DateTime.SpecifyKind(endOfMonthVn.AddHours(-7), DateTimeKind.Utc);
             var nextMonthStartUtc = DateTime.SpecifyKind(startOfMonthVn.AddMonths(1).AddHours(-7), DateTimeKind.Utc);
-            var daysInMonth = DateTime.DaysInMonth(request.Nam, request.Thang);
 
             var hopDongs = await _hoaDonStore.GetValidContractsForBillingAsync(actualBranchId, distinctSelectedRoomIds, startOfMonthUtc, endOfMonthUtc, ct);
 
-            return (null, new DraftPreparation(request, distinctSelectedRoomIds, actualBranchId, chiNhanh, startOfMonthUtc, endOfMonthUtc, nextMonthStartUtc, daysInMonth, hopDongs));
+            return (null, new DraftPreparation(request, distinctSelectedRoomIds, actualBranchId, chiNhanh, startOfMonthUtc, endOfMonthUtc, nextMonthStartUtc, hopDongs));
         }
 
         private async Task<ServiceResult<InvoiceDraftBatchResult>> BuildDraftsAsync(DraftPreparation prepared, int actorId, string lyDoKhoiTao, CancellationToken ct)
@@ -156,7 +154,6 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             var startOfMonthUtc = prepared.StartOfMonthUtc;
             var endOfMonthUtc = prepared.EndOfMonthUtc;
             var nextMonthStartUtc = prepared.NextMonthStartUtc;
-            var daysInMonth = prepared.DaysInMonth;
             var hopDongs = prepared.HopDongs;
 
             // Khóa kỳ chỉ số trước (cùng thứ tự với luồng sửa/xác nhận số: kỳ rồi mới tới hóa đơn/hợp đồng),
@@ -183,6 +180,12 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
 
             var billableIncidents = await _issuanceStore.GetBillableIncidentsInPeriodAsync(distinctSelectedRoomIds, startOfMonthUtc, nextMonthStartUtc, ct);
             var incidentLookup = billableIncidents.ToLookup(x => x.PhongTroId);
+
+            // Điện nước theo đồng hồ: một hợp đồng thì tính đủ, nhiều hợp đồng trong tháng thì chia theo ngày ở.
+            var tongNgayOTheoPhong = hopDongs
+                .GroupBy(h => h.PhongTroId)
+                .ToDictionary(g => g.Key, g => PhanBoDienNuoc.TongNgayO(_calculatorService, g.Select(h => (h.ThoiDiemBatDau, h.ThoiDiemKetThuc)), request.Thang, request.Nam));
+            var daTinhTheoPhong = await PhanBoDienNuoc.TaiDaTinhAsync(_hoaDonStore, hopDongs, existingInvoiceSet, meterDict, ct);
 
             var items = new List<InvoiceDraftItemResult>();
             var createdCount = 0;
@@ -286,7 +289,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
 
                 try
                 {
-                    var dienData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoDienMoi, meterPeriod.ChiSoDienCu, meterPeriod.DonGiaDien, "Tiền điện", tienPhongData.SoNgayO, daysInMonth);
+                    var tongNgayO = tongNgayOTheoPhong[hd.PhongTroId];
+                    var daTinh = daTinhTheoPhong.GetValueOrDefault(hd.PhongTroId);
+                    var dienData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoDienMoi, meterPeriod.ChiSoDienCu, meterPeriod.DonGiaDien, "Tiền điện", tienPhongData.SoNgayO, tongNgayO);
+                    dienData = PhanBoDienNuoc.GioiHan(dienData, meterPeriod.ChiSoDienMoi - meterPeriod.ChiSoDienCu, daTinh.Dien, meterPeriod.DonGiaDien, "Tiền điện");
                     if (dienData.SoTien > 0)
                     {
                         chiTietList.Add(new ChiTietHoaDon
@@ -300,7 +306,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                         tongTien += dienData.SoTien;
                     }
 
-                    var nuocData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoNuocMoi, meterPeriod.ChiSoNuocCu, meterPeriod.DonGiaNuoc, "Tiền nước", tienPhongData.SoNgayO, daysInMonth);
+                    var nuocData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoNuocMoi, meterPeriod.ChiSoNuocCu, meterPeriod.DonGiaNuoc, "Tiền nước", tienPhongData.SoNgayO, tongNgayO);
+                    nuocData = PhanBoDienNuoc.GioiHan(nuocData, meterPeriod.ChiSoNuocMoi - meterPeriod.ChiSoNuocCu, daTinh.Nuoc, meterPeriod.DonGiaNuoc, "Tiền nước");
                     if (nuocData.SoTien > 0)
                     {
                         chiTietList.Add(new ChiTietHoaDon

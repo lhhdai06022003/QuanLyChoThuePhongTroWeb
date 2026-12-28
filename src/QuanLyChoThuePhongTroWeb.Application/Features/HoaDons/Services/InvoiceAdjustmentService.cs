@@ -180,7 +180,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                     return ServiceResult<InvoiceMeterLinesPreview>.Fail("Chỉ số nước mới không được nhỏ hơn chỉ số nước cũ.");
                 }
 
-                var (dien, nuoc) = TinhDienNuoc(snap, snap.ChiSoDienCu, chiSoDienMoi, snap.ChiSoNuocCu, chiSoNuocMoi);
+                var (dien, nuoc) = await TinhDienNuocAsync(ct, snap, snap.ChiSoDienCu, chiSoDienMoi, snap.ChiSoNuocCu, chiSoNuocMoi);
 
                 // Cảnh báo bất thường theo lịch sử hợp đồng; không chặn. Lỗi khi kiểm chỉ bỏ cảnh báo, xem trước vẫn trả dòng tiền.
                 var canhBaos = new List<string>();
@@ -353,7 +353,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                 if (dongMoi != null && doiChiSo)
                 {
                     var loaiTheoDong = snap.ChiTiets.ToDictionary(c => c.ChiTietHoaDonId, c => c.LoaiDichVu);
-                    var (dienMoi, nuocMoi) = TinhDienNuoc(snap, period.ChiSoDienCu, chiSoDienMoi, period.ChiSoNuocCu, chiSoNuocMoi);
+                    var (dienMoi, nuocMoi) = await TinhDienNuocAsync(ct, snap, period.ChiSoDienCu, chiSoDienMoi, period.ChiSoNuocCu, chiSoNuocMoi);
                     if ((chiSoDienMoi != period.ChiSoDienMoi
                             && DongDienNuocChuaTinhLai(InvoiceLineKind.Dien, dienMoi.SoTien, hoaDon.ChiTietHoaDonDichVus, loaiTheoDong, dongMoi))
                         || (chiSoNuocMoi != period.ChiSoNuocMoi
@@ -669,15 +669,19 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
         }
 
         // Tiền điện, nước theo chỉ số mới: cùng cách tính như lúc tạo hóa đơn và lúc tính lại hóa đơn nháp
-        // (tỷ lệ số ngày ở của hợp đồng trong tháng). Dùng chung cho xem trước và kiểm dòng khi lưu.
-        private ((decimal SoLuong, decimal SoTien, string DienGiai) Dien, (decimal SoLuong, decimal SoTien, string DienGiai) Nuoc) TinhDienNuoc(
-            AutoInvoiceAdjustmentSnapshot snap, decimal chiSoDienCu, decimal chiSoDienMoi, decimal chiSoNuocCu, decimal chiSoNuocMoi)
+        // (đủ số đồng hồ, chỉ chia theo ngày ở khi phòng có nhiều hợp đồng trong tháng). Dùng chung cho xem trước và kiểm dòng khi lưu.
+        private async Task<((decimal SoLuong, decimal SoTien, string DienGiai) Dien, (decimal SoLuong, decimal SoTien, string DienGiai) Nuoc)> TinhDienNuocAsync(
+            CancellationToken ct, AutoInvoiceAdjustmentSnapshot snap, decimal chiSoDienCu, decimal chiSoDienMoi, decimal chiSoNuocCu, decimal chiSoNuocMoi)
         {
             var tienPhong = _calculator.TinhTienPhong(snap.TienThuePhong, snap.HopDongBatDau, snap.HopDongKetThuc, snap.Thang, snap.Nam);
-            var ngayTrongThang = DateTime.DaysInMonth(snap.Nam, snap.Thang);
+            var hopDongKhac = await _meterStore.GetContractRangesInMonthAsync(new[] { snap.PhongTroId }, snap.Thang, snap.Nam, ct);
+            var tongNgayO = PhanBoDienNuoc.TongNgayO(
+                _calculator,
+                hopDongKhac.Where(h => h.HopDongId != snap.HopDongId).Select(h => (h.ThoiDiemBatDau, h.ThoiDiemKetThuc)).Append((snap.HopDongBatDau, snap.HopDongKetThuc)),
+                snap.Thang, snap.Nam);
             return (
-                _calculator.TinhTienDienNuoc(chiSoDienMoi, chiSoDienCu, snap.DonGiaDien, "Tiền điện", tienPhong.SoNgayO, ngayTrongThang),
-                _calculator.TinhTienDienNuoc(chiSoNuocMoi, chiSoNuocCu, snap.DonGiaNuoc, "Tiền nước", tienPhong.SoNgayO, ngayTrongThang));
+                _calculator.TinhTienDienNuoc(chiSoDienMoi, chiSoDienCu, snap.DonGiaDien, "Tiền điện", tienPhong.SoNgayO, tongNgayO),
+                _calculator.TinhTienDienNuoc(chiSoNuocMoi, chiSoNuocCu, snap.DonGiaNuoc, "Tiền nước", tienPhong.SoNgayO, tongNgayO));
         }
 
         // Đồng hồ đã đổi chỉ số mà danh sách gửi lên vẫn mang dòng tiền cũ của đồng hồ đó: hoặc gửi lại y nguyên dòng đang lưu

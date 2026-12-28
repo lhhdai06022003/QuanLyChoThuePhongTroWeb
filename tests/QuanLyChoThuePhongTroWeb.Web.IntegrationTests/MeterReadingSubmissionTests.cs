@@ -173,7 +173,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.Remove(branch);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -302,7 +302,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             verifyDb.NhanVienChiNhanhs.RemoveRange(verifyDb.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             verifyDb.ChiNhanhs.Remove(branch);
             await verifyDb.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -378,7 +378,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.RemoveRange(branch1, branch2);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -457,7 +457,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.Remove(branch);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -502,7 +502,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             finally
             {
                 // Dọn cả khi test rớt giữa chừng, để không bỏ lại Admin đang hoạt động trong DB test.
-                await nguoiDungService.DeleteAsync(adminUser.NguoiDungId);
+                await nguoiDungService.DeleteAsync(int.MaxValue, adminUser.NguoiDungId);
             }
         }
 
@@ -578,7 +578,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.Remove(branch);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -699,7 +699,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.Remove(branch);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
 
         [Fact]
@@ -807,7 +807,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             dbContext.NhanVienChiNhanhs.RemoveRange(dbContext.NhanVienChiNhanhs.Where(x => x.NguoiDungId == staffUser.NguoiDungId));
             dbContext.ChiNhanhs.Remove(branch);
             await dbContext.SaveChangesAsync();
-            await nguoiDungService.DeleteAsync(staffUser.NguoiDungId);
+            await nguoiDungService.DeleteAsync(int.MaxValue, staffUser.NguoiDungId);
         }
     }
 }

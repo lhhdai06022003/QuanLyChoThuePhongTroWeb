@@ -629,12 +629,28 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 }
             }
 
-            // 5. Bỏ ảnh chính thức cũ bằng Domain method
+            // 5. Bỏ ảnh chính thức cũ bằng Domain method. Lưu ngay trước khi chọn ảnh mới: chỉ mục duy nhất chỉ cho một ảnh
+            // chính thức mỗi loại đồng hồ, mà EF có thể ghi ảnh mới trước ảnh cũ nếu lưu chung một lần.
+            var daBoChonAnhCu = false;
             foreach (var sibling in siblings)
             {
                 if (sibling.DuocChonLamChiSoChinhThuc && sibling.AnhChiSoDongHoId != image.AnhChiSoDongHoId)
                 {
                     sibling.HuyChonChinhThuc();
+                    daBoChonAnhCu = true;
+                }
+            }
+
+            if (daBoChonAnhCu)
+            {
+                try
+                {
+                    await _unitOfWork.SaveChangesAsync(cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogWarning(ex, "Lỗi khi bỏ chọn ảnh chỉ số chính thức cũ để xác nhận ảnh {ImageId}", request.AnhChiSoDongHoId);
+                    return ServiceResult<MeterImageWorkflowResult>.Fail("Ảnh chỉ số hoặc kỳ này đang được cập nhật bởi thao tác khác. Vui lòng thử lại.");
                 }
             }
 
@@ -672,7 +688,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
 
             // 8. Tính lại hóa đơn nháp liên kết nếu có
             var linkedInvoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(new[] { period.DichVuDienNuocCuaPhongId }, cancellationToken);
-            RecalculateDraftInvoices(period, linkedInvoices);
+            await RecalculateDraftInvoicesAsync(period, linkedInvoices, cancellationToken);
 
             // 9. Cập nhật chỉ số cũ của các kỳ sau còn là bản nháp
             var cascadeError = await CascadeSubsequentPeriodsAsync(period, dienMoiTruocSua, nuocMoiTruocSua, cancellationToken);
@@ -905,7 +921,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 }
 
                 var linkedInvoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(new[] { period.DichVuDienNuocCuaPhongId }, cancellationToken);
-                RecalculateDraftInvoices(period, linkedInvoices);
+                await RecalculateDraftInvoicesAsync(period, linkedInvoices, cancellationToken);
 
                 var cascadeError = await CascadeSubsequentPeriodsAsync(period, dienMoiTruocSua, nuocMoiTruocSua, cancellationToken);
                 if (cascadeError != null)
@@ -1063,7 +1079,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
 
                 // 6. Tính lại hóa đơn nháp liên kết
                 var linkedInvoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(new[] { period.DichVuDienNuocCuaPhongId }, cancellationToken);
-                RecalculateDraftInvoices(period, linkedInvoices);
+                await RecalculateDraftInvoicesAsync(period, linkedInvoices, cancellationToken);
 
                 // 6b. Cập nhật chỉ số cũ của các kỳ sau còn là bản nháp
                 var cascadeError = await CascadeSubsequentPeriodsAsync(period, dienMoiTruocSua, nuocMoiTruocSua, cancellationToken);
@@ -1530,10 +1546,16 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 {
                     var periodIds = approvedPeriods.Select(p => p.DichVuDienNuocCuaPhongId).ToArray();
                     var linkedInvoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(periodIds, cancellationToken);
+                    // Đọc hợp đồng của mọi phòng có hóa đơn nháp trong một truy vấn (các kỳ của lô cùng tháng).
+                    var kyCoNhap = linkedInvoices.Where(LaHoaDonNhap).Select(inv => inv.DichVuDienNuocCuaPhongId).ToHashSet();
+                    var phongCoNhap = approvedPeriods.Where(p => kyCoNhap.Contains(p.DichVuDienNuocCuaPhongId)).Select(p => p.PhongTroId).ToList();
+                    var hopDongTrongThang = phongCoNhap.Count > 0
+                        ? await _store.GetContractRangesInMonthAsync(phongCoNhap, request.Thang, request.Nam, cancellationToken)
+                        : Array.Empty<MeterContractRange>();
                     foreach (var p in approvedPeriods)
                     {
                         var pInvoices = linkedInvoices.Where(inv => inv.DichVuDienNuocCuaPhongId == p.DichVuDienNuocCuaPhongId).ToList();
-                        RecalculateDraftInvoices(p, pInvoices);
+                        RecalculateDraftInvoices(p, pInvoices, hopDongTrongThang);
                     }
                 }
 
@@ -1684,7 +1706,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             period.DuyetLai(actorUserId, fullNote);
 
             var linkedInvoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(new[] { period.DichVuDienNuocCuaPhongId }, cancellationToken);
-            RecalculateDraftInvoices(period, linkedInvoices);
+            await RecalculateDraftInvoicesAsync(period, linkedInvoices, cancellationToken);
 
             var cascadeError = await CascadeSubsequentPeriodsAsync(period, result.ChiSoDienCu, result.ChiSoNuocCu, cancellationToken);
             if (cascadeError != null)
@@ -1785,7 +1807,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                 var invoices = await _hoaDonStore.GetInvoicesByMeterReadingIdsAsync(ids, cancellationToken);
                 foreach (var next in changed)
                 {
-                    RecalculateDraftInvoices(next, invoices.Where(i => i.DichVuDienNuocCuaPhongId == next.DichVuDienNuocCuaPhongId).ToList());
+                    await RecalculateDraftInvoicesAsync(next, invoices.Where(i => i.DichVuDienNuocCuaPhongId == next.DichVuDienNuocCuaPhongId).ToList(), cancellationToken);
                 }
             }
 
@@ -1799,16 +1821,35 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             return InvoiceMeterLine.IsMeterLine(line.DichVu?.LoaiDichVu, line.TenDichVu, loai, keyword);
         }
 
-        private void RecalculateDraftInvoices(DichVuDienNuocCuaPhong period, IReadOnlyList<HoaDon> invoices)
+        private static bool LaHoaDonNhap(HoaDon inv) => inv.TrangThaiPhatHanh == TrangThaiPhatHanhHoaDon.Nhap;
+
+        private async Task RecalculateDraftInvoicesAsync(DichVuDienNuocCuaPhong period, IReadOnlyList<HoaDon> invoices, CancellationToken cancellationToken)
         {
-            if (invoices == null || invoices.Count == 0) return;
+            if (invoices == null || !invoices.Any(LaHoaDonNhap)) return;
 
-            int daysInMonth = DateTime.DaysInMonth(period.Nam, period.Thang);
-            foreach (var inv in invoices)
+            var hopDongTrongThang = await _store.GetContractRangesInMonthAsync(new[] { period.PhongTroId }, period.Thang, period.Nam, cancellationToken);
+            RecalculateDraftInvoices(period, invoices, hopDongTrongThang);
+        }
+
+        // Chỉ sửa được chỉ số khi mọi hóa đơn của kỳ còn là nháp, nên chia lại theo ngày ở của từng hợp đồng là đủ và không tính trùng.
+        private void RecalculateDraftInvoices(DichVuDienNuocCuaPhong period, IReadOnlyList<HoaDon> invoices, IReadOnlyList<MeterContractRange> hopDongTrongThang)
+        {
+            var drafts = invoices.Where(LaHoaDonNhap).ToList();
+            if (drafts.Count == 0) return;
+
+            var thoiHan = hopDongTrongThang.Where(h => h.PhongTroId == period.PhongTroId)
+                .ToDictionary(h => h.HopDongId, h => (h.ThoiDiemBatDau, h.ThoiDiemKetThuc));
+            foreach (var inv in drafts.Where(i => i.HopDong != null))
             {
-                if (inv.TrangThaiPhatHanh != TrangThaiPhatHanhHoaDon.Nhap) continue;
+                thoiHan[inv.HopDongId] = (inv.HopDong.ThoiDiemBatDau, inv.HopDong.ThoiDiemKetThuc);
+            }
+            var tongNgayO = thoiHan.Count > 0
+                ? PhanBoDienNuoc.TongNgayO(_calculatorService, thoiHan.Values, period.Thang, period.Nam)
+                : DateTime.DaysInMonth(period.Nam, period.Thang);
 
-                int soNgayO = daysInMonth;
+            foreach (var inv in drafts)
+            {
+                int soNgayO = tongNgayO;
                 if (inv.HopDong != null)
                 {
                     var tienPhong = _calculatorService.TinhTienPhong(
@@ -1820,8 +1861,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
                     soNgayO = tienPhong.SoNgayO;
                 }
 
-                var dienData = _calculatorService.TinhTienDienNuoc(period.ChiSoDienMoi, period.ChiSoDienCu, period.DonGiaDien, "Tiền điện", soNgayO, daysInMonth);
-                var nuocData = _calculatorService.TinhTienDienNuoc(period.ChiSoNuocMoi, period.ChiSoNuocCu, period.DonGiaNuoc, "Tiền nước", soNgayO, daysInMonth);
+                var dienData = _calculatorService.TinhTienDienNuoc(period.ChiSoDienMoi, period.ChiSoDienCu, period.DonGiaDien, "Tiền điện", soNgayO, tongNgayO);
+                var nuocData = _calculatorService.TinhTienDienNuoc(period.ChiSoNuocMoi, period.ChiSoNuocCu, period.DonGiaNuoc, "Tiền nước", soNgayO, tongNgayO);
 
                 var dienCt = inv.ChiTietHoaDonDichVus.FirstOrDefault(x => IsMeterInvoiceLine(x, LoaiDichVu.Dien, "điện"));
                 if (dienCt == null && dienData.SoTien > 0)

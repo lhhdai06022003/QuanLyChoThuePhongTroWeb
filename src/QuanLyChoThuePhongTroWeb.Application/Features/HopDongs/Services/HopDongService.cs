@@ -18,6 +18,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
     public class HopDongService : IHopDongService, IHopDongCreation
     {
         private const string KhongCoQuyen = "Bạn không có quyền thao tác hợp đồng tại chi nhánh này.";
+        private const string PhongDangGiuCho = "Phòng đang được giữ cho khách đã nộp tiền giữ chỗ. Hãy tạo hợp đồng từ màn Giữ chỗ, hoặc kết thúc giữ chỗ đó trước.";
 
         private readonly IHopDongStore _store;
         private readonly IUnitOfWork _unitOfWork;
@@ -126,6 +127,10 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
             try
             {
                 await _store.LockRoomForContractAsync(input.PhongTroId);
+                // Phòng đã nhận đủ tiền giữ chỗ chỉ ký được từ màn Giữ chỗ (đi qua CreateInTransactionAsync), để tiền đó trừ vào cọc đúng khách.
+                if (await _store.HasActiveReservationAsync(input.PhongTroId))
+                    return ServiceResult.Fail(PhongDangGiuCho);
+
                 var result = await CreateInTransactionAsync(input);
                 if (!result.Success)
                     return result;
@@ -141,6 +146,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
             }
         }
 
+        // Hợp đồng cũ của phòng còn hạn sau ngày bắt đầu mới thì hai bên cùng bị tính tiền những ngày trùng.
+        private async Task<string?> KiemTraChongNgayAsync(HopDongReq input, int? excludeHopDongId, CancellationToken cancellationToken = default)
+        {
+            var trung = await _store.GetOverlappingContractAsync(input.PhongTroId, input.ThoiDiemBatDau.ToUniversalTime(),
+                input.ThoiDiemKetThuc?.ToUniversalTime(), excludeHopDongId, cancellationToken);
+            return trung?.ThoiDiemKetThuc == null
+                ? null
+                : $"Phòng đã có hợp đồng {trung.MaHopDong} tới ngày {trung.ThoiDiemKetThuc.Value.AddHours(7):dd/MM/yyyy}. Ngày bắt đầu phải từ ngày đó trở đi.";
+        }
+
+        private static DateOnly? NgayVn(DateTime? utc) => utc.HasValue ? DateOnly.FromDateTime(utc.Value.AddHours(7)) : null;
+
         public async Task<ServiceResult<int>> CreateInTransactionAsync(HopDongReq input,
             CancellationToken cancellationToken = default)
         {
@@ -151,6 +168,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
 
             bool isPhongDangThue = await _store.IsRoomRentedAsync(input.PhongTroId, cancellationToken);
             if (isPhongDangThue) return ServiceResult<int>.Fail("Phòng trọ này hiện đang có hợp đồng hiệu lực.");
+
+            var loiChongNgay = await KiemTraChongNgayAsync(input, null, cancellationToken);
+            if (loiChongNgay != null) return ServiceResult<int>.Fail(loiChongNgay);
 
             bool isNguoiThueDaCoHopDong = await _store.IsTenantActiveInAnotherContractAsync(input.NguoiThueId, cancellationToken: cancellationToken);
             if (isNguoiThueDaCoHopDong)
@@ -366,6 +386,17 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
                         return (false, "Người đại diện của hợp đồng này hiện đang đứng tên một hợp đồng hoạt động khác.");
                     if (await _store.IsRoomRentedExcludingContractAsync(entity.PhongTroId, id))
                         return (false, "Phòng trọ này hiện đang có một hợp đồng hoạt động khác.");
+                    if (await _store.HasActiveReservationAsync(entity.PhongTroId))
+                        return (false, PhongDangGiuCho);
+                    var loiChongNgay = await KiemTraChongNgayAsync(input, id);
+                    if (loiChongNgay != null)
+                        return (false, loiChongNgay);
+                }
+
+                var kyBiAnhHuong = NgayTraPhongPolicy.KyBiAnhHuong(NgayVn(entity.ThoiDiemKetThuc), NgayVn(input.ThoiDiemKetThuc?.ToUniversalTime()));
+                if (kyBiAnhHuong is { } ky && await _store.HasInvoiceFromPeriodAsync(id, ky.Thang, ky.Nam))
+                {
+                    return (false, NgayTraPhongPolicy.LoiDaCoHoaDon(ky.Thang, ky.Nam));
                 }
 
                 if (entity.TrangThaiHopDong != targetStatus)

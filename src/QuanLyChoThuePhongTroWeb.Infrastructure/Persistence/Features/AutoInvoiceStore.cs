@@ -82,7 +82,6 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             // Mốc tháng giờ Việt Nam đổi sang UTC, khớp InvoiceIssuanceService.CreateDraftsAsync (cuối tháng = 23:59:59 ngày cuối).
             var (startOfMonthUtc, nextMonthStartUtc) = MeterPeriodPolicy.MonthRangeUtc(new MeterPeriod(thang, nam));
             var endOfMonthUtc = nextMonthStartUtc.AddSeconds(-1);
-            var minEndUtc = startOfMonthUtc.AddDays(1);
 
             var contracts = await _context.HopDongs
                 .AsNoTracking()
@@ -91,7 +90,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                             !h.IsDeleted &&
                             h.TrangThaiHopDong != TrangThaiHopDong.DaHuy &&
                             h.ThoiDiemBatDau <= endOfMonthUtc &&
-                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= minEndUtc))
+                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startOfMonthUtc))
                 .OrderBy(h => h.HopDongId)
                 .Select(h => new AutoInvoiceContractRef(h.HopDongId, h.NguoiThueId))
                 .ToListAsync(ct);
@@ -279,10 +278,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
                 var (startOfMonthUtc, nextMonthStartUtc) = MeterPeriodPolicy.MonthRangeUtc(new MeterPeriod(key.Thang, key.Nam));
                 var endOfMonthUtc = nextMonthStartUtc.AddSeconds(-1);
-                var minEndUtc = startOfMonthUtc.AddDays(1);
 
                 var inMonth = contractsByRoom[key.PhongTroId]
-                    .Where(h => h.ThoiDiemBatDau <= endOfMonthUtc && (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= minEndUtc))
+                    .Where(h => h.ThoiDiemBatDau <= endOfMonthUtc && (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startOfMonthUtc))
                     .OrderBy(h => h.HopDongId)
                     .ToList();
                 var hieuLuc = inMonth

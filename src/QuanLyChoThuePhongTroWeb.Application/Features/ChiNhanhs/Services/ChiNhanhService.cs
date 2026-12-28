@@ -75,6 +75,15 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.ChiNhanhs.Services
                     return (false, "Mã chi nhánh đã tồn tại trong hệ thống!");
                 }
 
+                // Mã của chi nhánh đã xóa dùng lại được: đổi mã của dòng đã xóa để nhả mã (không khôi phục chi nhánh cũ kèm phòng cũ).
+                var daXoa = await _store.GetDeletedByMaAsync(normMa);
+                if (daXoa != null)
+                {
+                    daXoa.MaChiNhanh = $"#{daXoa.ChiNhanhId}";
+                    daXoa.NgayCapNhat = DateTime.UtcNow;
+                    _store.Update(daXoa);
+                }
+
                 if (req.ChiNhanhId == 0)
                 {
                     var entity = new ChiNhanh
@@ -131,6 +140,16 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.ChiNhanhs.Services
                 if (chiNhanh == null || chiNhanh.IsDeleted)
                 {
                     return (false, "Không tìm thấy chi nhánh để xóa!");
+                }
+
+                if (await _store.HasActiveContractsAsync(id))
+                {
+                    return (false, "Không thể xóa chi nhánh còn hợp đồng đang hoạt động. Hãy thanh lý các hợp đồng trước.");
+                }
+
+                if (await _store.HasActiveReservationsAsync(id))
+                {
+                    return (false, "Không thể xóa chi nhánh còn phòng đang giữ chỗ cho khách đã nộp tiền.");
                 }
 
                 chiNhanh.IsDeleted = true;

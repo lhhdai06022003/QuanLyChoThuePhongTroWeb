@@ -19,6 +19,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public Dictionary<int, AnhChiSoDongHo> Images { get; } = new();
         public HashSet<(int RoomId, int Thang, int Nam)> SubsequentPeriods { get; } = new();
         public HashSet<int> NonDraftInvoicePeriodIds { get; } = new();
+        public List<MeterContractRange> ContractRanges { get; } = new();
         private int _periodIdSeq = 1;
         private int _imageIdSeq = 1;
 
@@ -33,6 +34,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests.Fakes
         public int HasSubsequentPeriodCalls { get; private set; }
         public int HasLockedInvoiceCalls { get; private set; }
         public int GetServicePriceCalls { get; private set; }
+
+        public Task<IReadOnlyList<MeterContractRange>> GetContractRangesInMonthAsync(IReadOnlyList<int> roomIds, int thang, int nam, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<MeterContractRange>>(ContractRanges.Where(r => roomIds.Contains(r.PhongTroId)).ToList());
 
         public Task<int?> GetBranchIdByRoomAsync(int phongTroId, CancellationToken cancellationToken = default)
         {

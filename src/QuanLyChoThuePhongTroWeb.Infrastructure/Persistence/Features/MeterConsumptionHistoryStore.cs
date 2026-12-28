@@ -27,7 +27,6 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             // Mốc tháng giờ Việt Nam đổi sang UTC, cùng điều kiện hợp đồng với AutoInvoiceStore.GetRoomContextAsync.
             var (startOfMonthUtc, nextMonthStartUtc) = MeterPeriodPolicy.MonthRangeUtc(new MeterPeriod(thang, nam));
             var endOfMonthUtc = nextMonthStartUtc.AddSeconds(-1);
-            var minEndUtc = startOfMonthUtc.AddDays(1);
 
             var contracts = await _context.HopDongs
                 .AsNoTracking()
@@ -35,7 +34,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                             !h.IsDeleted &&
                             h.TrangThaiHopDong != TrangThaiHopDong.DaHuy &&
                             h.ThoiDiemBatDau <= endOfMonthUtc &&
-                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= minEndUtc))
+                            (h.ThoiDiemKetThuc == null || h.ThoiDiemKetThuc >= startOfMonthUtc))
                 .OrderBy(h => h.HopDongId)
                 .Select(h => new HistoryContract(h.HopDongId, h.ThoiDiemBatDau, h.ThoiDiemKetThuc))
                 .Take(2)
