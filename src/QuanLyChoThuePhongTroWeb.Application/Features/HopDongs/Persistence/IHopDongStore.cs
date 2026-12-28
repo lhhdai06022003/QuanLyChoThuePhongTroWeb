@@ -32,6 +32,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Persistence
         Task<IReadOnlyList<string>> GetOverlappingLivingMemberNamesAsync(IReadOnlyList<int> memberIds, CancellationToken cancellationToken = default);
         Task<NguoiThue?> GetNguoiThueByIdAsync(int nguoiThueId, CancellationToken cancellationToken = default);
         Task<bool> ExistsActiveAccountForTenantAsync(int nguoiThueId, CancellationToken cancellationToken = default);
+        Task<bool> ExistsActiveUsernameAsync(string tenDangNhap, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<DieuKhoanMau>> GetActiveTermsByIdsAsync(IReadOnlyList<int> termIds, CancellationToken cancellationToken = default);
         Task<bool> HasInvoicesAsync(int hopDongId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<ChiTietThanhVienHopDong>> GetActiveMembersByHopDongIdAsync(int hopDongId, CancellationToken cancellationToken = default);

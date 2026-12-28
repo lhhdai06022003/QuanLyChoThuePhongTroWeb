@@ -83,7 +83,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         {
             // ModelState đã được tự động kiểm tra nhờ [ApiController]
             var result = await _hopDongService.CreateAsync(CurrentActorId, request);
-            return result.Success ? Ok(new { Message = "Thêm mới hợp đồng thành công!" }) : this.ToErrorResult(result);
+            return result.Success ? Ok(new { result.Message }) : this.ToErrorResult(result);
         }
 
         [HttpPut("/HopDong/Update/{id}")]

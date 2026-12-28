@@ -136,7 +136,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
                     return result;
 
                 await transaction.CommitAsync();
-                return ServiceResult.Ok();
+                return ServiceResult.Ok(result.Message);
             }
             catch (Exception e)
             {
@@ -295,28 +295,40 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HopDongs.Services
             _store.UpdatePhongTro(phong);
 
             var nguoiThueDaiDien = await _store.GetNguoiThueByIdAsync(input.NguoiThueId, cancellationToken);
-            if (nguoiThueDaiDien != null && !string.IsNullOrWhiteSpace(nguoiThueDaiDien.Email))
-            {
-                bool hasAccount = await _store.ExistsActiveAccountForTenantAsync(input.NguoiThueId, cancellationToken);
-                if (!hasAccount)
-                {
-                    var newTenantUser = new NguoiDung
-                    {
-                        TenDangNhap = nguoiThueDaiDien.Email,
-                        Role = Role.KhachThue,
-                        NguoiThueId = input.NguoiThueId,
-                        IsActive = true,
-                        NgayTao = DateTime.UtcNow,
-                        IsDeleted = false
-                    };
-                    newTenantUser.MatKhauHash = _passwordService.HashPassword(nguoiThueDaiDien.SoDienThoai);
-                    await _store.AddNguoiDungAsync(newTenantUser, cancellationToken);
-                }
-            }
+            var ghiChuTaiKhoan = nguoiThueDaiDien == null ? null : await TaoTaiKhoanKhachThueAsync(nguoiThueDaiDien, cancellationToken);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return ServiceResult<int>.Ok(hopDong.HopDongId);
+            return ServiceResult<int>.Ok(hopDong.HopDongId, ("Thêm mới hợp đồng thành công! " + ghiChuTaiKhoan).Trim());
+        }
+
+        // Cấp tài khoản cổng khách thuê cho người đại diện chưa có: đăng nhập bằng số điện thoại (thông tin bắt buộc, email thì không),
+        // mật khẩu ban đầu là 6 số cuối CCCD và bị ép đổi ở lần đăng nhập đầu (PasswordPolicy.LaMatKhauMacDinh).
+        // Tài khoản cấp trước đây bằng email giữ nguyên. Trả câu báo cho nhân viên, null khi khách đã có tài khoản.
+        private async Task<string?> TaoTaiKhoanKhachThueAsync(NguoiThue nguoiThue, CancellationToken cancellationToken)
+        {
+            if (await _store.ExistsActiveAccountForTenantAsync(nguoiThue.NguoiThueId, cancellationToken))
+                return null;
+
+            var tenDangNhap = nguoiThue.SoDienThoai?.Trim();
+            var matKhau = PasswordPolicy.MatKhauTuCccd(nguoiThue.CCCD);
+            if (string.IsNullOrEmpty(tenDangNhap) || matKhau == null)
+                return "Khách chưa có tài khoản đăng nhập vì thiếu số điện thoại hoặc CCCD.";
+            if (await _store.ExistsActiveUsernameAsync(tenDangNhap, cancellationToken))
+                return $"Khách chưa có tài khoản đăng nhập vì {tenDangNhap} đã là tên đăng nhập của tài khoản khác. Admin tạo tay với tên khác nếu cần.";
+
+            await _store.AddNguoiDungAsync(new NguoiDung
+            {
+                TenDangNhap = tenDangNhap,
+                MatKhauHash = _passwordService.HashPassword(matKhau),
+                Role = Role.KhachThue,
+                NguoiThueId = nguoiThue.NguoiThueId,
+                IsActive = true,
+                NgayTao = DateTime.UtcNow,
+                IsDeleted = false
+            }, cancellationToken);
+
+            return $"Khách đăng nhập bằng số điện thoại {tenDangNhap}, mật khẩu ban đầu là 6 số cuối CCCD.";
         }
 
         public async Task<ServiceResult> UpdateAsync(int actorId, int id, HopDongReq input)

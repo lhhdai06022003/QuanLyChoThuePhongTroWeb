@@ -43,7 +43,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             public Task<NguoiThue?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
                 => Task.FromResult<NguoiThue?>(id == Tenant.NguoiThueId ? Tenant : null);
 
-            public Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string email, int excludeId = 0, CancellationToken cancellationToken = default) => Task.FromResult(false);
+            public Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string? email, int excludeId = 0, CancellationToken cancellationToken = default) => Task.FromResult(false);
             public Task<bool> IsDaiDienHopDongHoatDongAsync(int nguoiThueId, CancellationToken cancellationToken = default) => Task.FromResult(false);
             public Task<bool> IsThanhVienHopDongHoatDongAsync(int nguoiThueId, CancellationToken cancellationToken = default) => Task.FromResult(false);
 

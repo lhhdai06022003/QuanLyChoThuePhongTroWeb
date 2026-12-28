@@ -286,6 +286,41 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
         }
 
         [Fact]
+        public async Task Login_TenantWithLastSixCccdDigits_IsForcedToChange()
+        {
+            AddUser("0901234567", "456789", Role.KhachThue, "0901234567").NguoiThue!.CCCD = "079123456789";
+
+            var result = await Create().LoginAsync("0901234567", "456789", null);
+
+            Assert.Equal(LoginStatus.ThanhCong, result.Status);
+            Assert.True(result.User!.BatBuocDoiMatKhau);
+        }
+
+        // Tên đăng nhập là số điện thoại thì không đặt mật khẩu trùng số đó: ai biết số cũng vào được.
+        [Fact]
+        public async Task ResetPassword_UsernameIsPhone_UsesLastSixCccdDigits()
+        {
+            var user = AddUser("0901234567", "Password123!", Role.KhachThue, "0901234567");
+            user.NguoiThue!.CCCD = "079123456789";
+
+            var result = await Create().ResetPasswordToPhoneAsync(user.NguoiDungId);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Equal("hash:456789", user.MatKhauHash);
+            Assert.Contains("6 số cuối CCCD", result.Message);
+        }
+
+        [Fact]
+        public async Task ResetPassword_UsernameIsEmail_StillUsesPhone()
+        {
+            var user = AddUser("khach@example.com", "Password123!", Role.KhachThue, "0901234567");
+
+            Assert.True((await Create().ResetPasswordToPhoneAsync(user.NguoiDungId)).Success);
+
+            Assert.Equal("hash:0901234567", user.MatKhauHash);
+        }
+
+        [Fact]
         public async Task Login_TenantWithOwnPassword_IsNotForced()
         {
             AddUser("khach@example.com", "Password123!", Role.KhachThue, "0901234567");

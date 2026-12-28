@@ -313,6 +313,9 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return await _context.NguoiDungs.AnyAsync(u => u.NguoiThueId == nguoiThueId && !u.IsDeleted, cancellationToken);
         }
 
+        public Task<bool> ExistsActiveUsernameAsync(string tenDangNhap, CancellationToken cancellationToken = default) =>
+            _context.NguoiDungs.AnyAsync(u => u.TenDangNhap == tenDangNhap && !u.IsDeleted, cancellationToken);
+
         public async Task<IReadOnlyList<DieuKhoanMau>> GetActiveTermsByIdsAsync(IReadOnlyList<int> termIds, CancellationToken cancellationToken = default)
         {
             return await _context.DieuKhoanMaus

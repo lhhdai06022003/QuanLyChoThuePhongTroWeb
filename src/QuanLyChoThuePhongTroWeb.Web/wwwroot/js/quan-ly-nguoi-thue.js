@@ -177,7 +177,7 @@
                             $('#NgaySinh').val(formatDateForInput(res.ngaySinh));
                             $('#NgayCapCCCD').val(formatDateForInput(res.ngayCapCCCD));
                             $('#NoiCapCCCD').val(res.noiCapCCCD);
-                            $('#QueQuan').val(res.queQUan);
+                            $('#QueQuan').val(res.queQuan);
                             $('#GhiChu').val(res.ghiChu);
 
                             $('#modalTitle').text('Cập nhật Người Thuê');

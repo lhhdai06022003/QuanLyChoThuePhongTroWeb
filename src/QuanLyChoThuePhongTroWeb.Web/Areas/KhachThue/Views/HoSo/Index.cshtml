@@ -41,7 +41,7 @@
                             </div>
                             <div class="col">
                                 <h3 class="mb-0 fw-bold">@Model.HoVaTen</h3>
-                                <div class="text-muted mt-1"><i class="ti ti-mail me-1"></i> @Model.Email</div>
+                                <div class="text-muted mt-1"><i class="ti ti-mail me-1"></i> @(string.IsNullOrWhiteSpace(Model.Email) ? "Chưa có email" : Model.Email)</div>
                                 <div class="mt-2">
                                     <span class="badge bg-success-lt"><i class="ti ti-circle-check me-1"></i> Đang hoạt động</span>
                                 </div>
@@ -103,7 +103,7 @@
                                         </a>
                                     </span>
                                 </div>
-                                <div class="form-hint">Tối thiểu 8 ký tự, không trùng email đăng nhập hoặc số điện thoại.</div>
+                                <div class="form-hint">Tối thiểu 8 ký tự, không trùng tên đăng nhập hoặc số điện thoại.</div>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label required">Xác nhận mật khẩu mới</label>

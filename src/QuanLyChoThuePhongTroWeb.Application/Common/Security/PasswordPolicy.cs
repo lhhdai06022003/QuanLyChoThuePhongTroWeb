@@ -51,8 +51,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Common.Security
         }
 
         // Mật khẩu vừa đăng nhập đúng là mật khẩu mặc định hoặc do người khác cấp (bảng spec §2.2).
-        // soDienThoai chỉ truyền cho khách thuê.
-        public static bool LaMatKhauMacDinh(string matKhau, string tenDangNhap, string? soDienThoai)
+        // soDienThoai và cccd chỉ truyền cho khách thuê.
+        public static bool LaMatKhauMacDinh(string matKhau, string tenDangNhap, string? soDienThoai, string? cccd = null)
         {
             if (string.IsNullOrEmpty(matKhau))
             {
@@ -61,7 +61,16 @@ namespace QuanLyChoThuePhongTroWeb.Application.Common.Security
 
             return string.Equals(matKhau, MatKhauMacDinhAdmin, StringComparison.OrdinalIgnoreCase)
                 || TrungTenDangNhap(matKhau, tenDangNhap)
-                || TrungSoDienThoai(matKhau, soDienThoai);
+                || TrungSoDienThoai(matKhau, soDienThoai)
+                || string.Equals(matKhau.Trim(), MatKhauTuCccd(cccd), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Mật khẩu cấp ban đầu cho khách thuê đăng nhập bằng số điện thoại: 6 ký tự cuối CCCD (không dùng số điện thoại vì
+        // trùng tên đăng nhập, ai biết số cũng vào được). Null khi CCCD quá ngắn.
+        public static string? MatKhauTuCccd(string? cccd)
+        {
+            var so = cccd?.Trim() ?? string.Empty;
+            return so.Length >= 6 ? so[^6..] : null;
         }
 
         // Chỉ giữ chữ số; đầu "84" đổi thành "0". Không còn chữ số nào thì trả null.

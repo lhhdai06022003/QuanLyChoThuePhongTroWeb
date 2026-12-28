@@ -19,6 +19,16 @@ Rà soát toàn dự án tìm ra 14 lỗi logic, người dùng duyệt sửa c�
 | 13 | Đổi số lượng dịch vụ áp ngược về ngày cũ | Giữ nguyên ngày trên form thì áp dụng từ hôm nay; chọn ngày muộn hơn thì từ ngày đó; chọn sớm hơn thì sửa cả đăng ký |
 | 14 | Admin tự khóa, tự hạ quyền, tự xóa | Chặn trên tài khoản của chính mình; Admin khác vẫn làm được |
 
+## Người thuê không có email (28/12/2026, theo phản hồi người dùng thử)
+
+- Email không bắt buộc; không có thì lưu chuỗi rỗng (cột không cho NULL nên không cần migration). Có nhập thì vẫn kiểm định dạng và trùng.
+- Màn sửa người thuê từng gõ sai tên trường nên quê quán hiện trống và bị ghi đè khi lưu; đã sửa.
+- Ký hợp đồng thì tự tạo tài khoản cho người đứng tên: tên đăng nhập là số điện thoại (kể cả khi có email), mật khẩu ban đầu là 6 số cuối CCCD, bị ép đổi ở lần đăng nhập đầu. Số đã là tên đăng nhập của người khác thì vẫn ký được hợp đồng, có thông báo để Admin tạo tay. Tài khoản cấp trước đây bằng email giữ nguyên.
+- Màn quản lý tài khoản điền sẵn số điện thoại khi chọn người thuê, sửa được.
+- Đặt lại mật khẩu cho tài khoản đăng nhập bằng số điện thoại: về 6 số cuối CCCD thay vì số điện thoại.
+- Không gửi được hóa đơn, biên lai, nhắc hết hạn qua email cho người không có email; hệ thống bỏ qua, không báo lỗi.
+- Test: `NguoiThueKhongEmailTests` (Web), `HopDongServiceTests`, `NguoiDungServiceTests`, `tests/browser/quan-ly-nguoi-thue.test.cjs`.
+
 ## Lưu ý khi dùng
 
 - Hóa đơn đã lập giữ nguyên tiền. Hóa đơn nháp lập trước bản sửa chỉ tính lại khi sửa chỉ số; muốn tính lại thì hủy nháp rồi tạo lại.

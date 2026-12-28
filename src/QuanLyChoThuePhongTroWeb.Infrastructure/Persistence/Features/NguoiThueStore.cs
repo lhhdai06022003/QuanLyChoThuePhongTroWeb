@@ -75,7 +75,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 .FirstOrDefaultAsync(x => x.NguoiThueId == id && !x.IsDeleted, cancellationToken);
         }
 
-        public async Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string email, int excludeId = 0, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string? email, int excludeId = 0, CancellationToken cancellationToken = default)
         {
             var query = _context.NguoiThues.Where(x => !x.IsDeleted);
             if (excludeId > 0)
@@ -83,10 +83,11 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 query = query.Where(x => x.NguoiThueId != excludeId);
             }
 
+            var coEmail = !string.IsNullOrWhiteSpace(email);
             return await query.AnyAsync(x =>
                 x.CCCD == cccd ||
                 x.SoDienThoai == soDienThoai ||
-                x.Email == email,
+                (coEmail && x.Email == email),
                 cancellationToken);
         }
 

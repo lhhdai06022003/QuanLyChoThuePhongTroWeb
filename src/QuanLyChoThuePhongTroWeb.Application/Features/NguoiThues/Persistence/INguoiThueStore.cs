@@ -15,7 +15,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiThues.Persistence
         Task<IEnumerable<NguoiThue>> GetAvailableAsync(IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);
         Task<bool> IsVisibleAsync(int nguoiThueId, IReadOnlyCollection<int> allowedBranchIds, CancellationToken cancellationToken = default);
         Task<NguoiThue?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string email, int excludeId = 0, CancellationToken cancellationToken = default);
+        // email null hoặc rỗng (người thuê không có email) thì chỉ xét CCCD và số điện thoại.
+        Task<bool> ExistsDuplicateAsync(string cccd, string soDienThoai, string? email, int excludeId = 0, CancellationToken cancellationToken = default);
         Task<bool> IsDaiDienHopDongHoatDongAsync(int nguoiThueId, CancellationToken cancellationToken = default);
         Task<bool> IsThanhVienHopDongHoatDongAsync(int nguoiThueId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<SelectOptionDto>> GetDropdownListAsync(IReadOnlyCollection<int>? allowedBranchIds = null, CancellationToken cancellationToken = default);

@@ -111,7 +111,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiThues.Services
                 var entity = new NguoiThue
                 {
                     HoVaTen = input.HoVaTen,
-                    Email = input.Email,
+                    Email = input.Email ?? string.Empty,
                     SoDienThoai = input.SoDienThoai,
                     CCCD = input.CCCD,
                     NoiCapCCCD = input.NoiCapCCCD,
@@ -147,7 +147,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiThues.Services
             if (isDuplicate) return ServiceResult.Fail("CCCD, Số điện thoại hoặc Email bị trùng với khách khác.");
 
             entity.HoVaTen = input.HoVaTen;
-            entity.Email = input.Email;
+            entity.Email = input.Email ?? string.Empty;
             entity.SoDienThoai = input.SoDienThoai;
             entity.CCCD = input.CCCD;
             entity.NoiCapCCCD = input.NoiCapCCCD;

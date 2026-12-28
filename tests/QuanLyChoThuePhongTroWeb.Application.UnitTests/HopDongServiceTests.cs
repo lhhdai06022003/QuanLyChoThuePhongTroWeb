@@ -89,6 +89,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             public Task<bool> IsTenantActiveInAnotherContractAsync(int nguoiThueId, int? excludeHopDongId = null, CancellationToken cancellationToken = default) =>
                 Task.FromResult(TenantActive);
 
+            public HashSet<string> Usernames { get; } = new();
+            public Task<bool> ExistsActiveUsernameAsync(string tenDangNhap, CancellationToken cancellationToken = default) => Task.FromResult(Usernames.Contains(tenDangNhap));
             public HopDong? OverlappingContract { get; set; }
             public bool RoomReserved { get; set; }
             public bool HasInvoiceFromPeriod { get; set; }
@@ -281,7 +283,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
                 NguoiThueId = 1,
                 HoVaTen = "Test Tenant",
                 Email = "tenant@test.com",
-                SoDienThoai = "0901234567"
+                SoDienThoai = "0901234567",
+                CCCD = "079123456789"
             };
             var store = new StubHopDongStore
             {
@@ -311,6 +314,59 @@ namespace QuanLyChoThuePhongTroWeb.Application.UnitTests
             Assert.Single(store.AddedContracts);
             Assert.Single(store.AddedUsers);
             Assert.Equal(2, uow.SaveChangesCallCount);
+        }
+
+        private static (StubHopDongStore Store, HopDongReq Input) NguoiThueChuaCoTaiKhoan(string email = "")
+        {
+            var store = new StubHopDongStore
+            {
+                Room = new PhongTro { PhongTroId = 1, SoPhong = "101", ChiNhanhId = 1, TrangThai = TrangThaiPhong.Trong, SoNguoiToiDa = 4 },
+                Tenant = new NguoiThue { NguoiThueId = 1, HoVaTen = "Công nhân", Email = email, SoDienThoai = "0901234567", CCCD = "079123456789" }
+            };
+            return (store, new HopDongReq { PhongTroId = 1, NguoiThueId = 1, ThoiDiemBatDau = DateTime.UtcNow, TienThuePhong = 1, TienCocPhong = 1 });
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("congnhan@example.com")]
+        public async Task Create_NewTenantAccount_UsesPhone_WithLastSixCccdDigits_EvenWithEmail(string email)
+        {
+            var (store, input) = NguoiThueChuaCoTaiKhoan(email);
+
+            var result = await CreateService(store, new FakeUnitOfWork()).CreateAsync(AdminId, input);
+
+            Assert.True(result.Success, result.Message);
+            var user = Assert.Single(store.AddedUsers);
+            Assert.Equal(("0901234567", "hashed_456789", Role.KhachThue, (int?)1), (user.TenDangNhap, user.MatKhauHash, user.Role, user.NguoiThueId));
+            // Nhân viên cần biết để báo khách, nhưng không in mật khẩu ra.
+            Assert.Contains("0901234567", result.Message);
+            Assert.Contains("6 số cuối CCCD", result.Message);
+            Assert.DoesNotContain("456789", result.Message);
+        }
+
+        [Fact]
+        public async Task Create_PhoneAlreadyUsedAsUsername_StillCreatesContract_AndTellsStaff()
+        {
+            var (store, input) = NguoiThueChuaCoTaiKhoan();
+            store.Usernames.Add("0901234567");
+
+            var result = await CreateService(store, new FakeUnitOfWork()).CreateAsync(AdminId, input);
+
+            Assert.True(result.Success, result.Message);
+            Assert.Single(store.AddedContracts);
+            Assert.Empty(store.AddedUsers);
+            Assert.Contains("chưa có tài khoản", result.Message);
+        }
+
+        [Fact]
+        public async Task Create_ExistingTenantAccount_IsKept()
+        {
+            var (store, input) = NguoiThueChuaCoTaiKhoan();
+            store.AccountExists = true;
+
+            Assert.True((await CreateService(store, new FakeUnitOfWork()).CreateAsync(AdminId, input)).Success);
+
+            Assert.Empty(store.AddedUsers);
         }
 
         [Fact]

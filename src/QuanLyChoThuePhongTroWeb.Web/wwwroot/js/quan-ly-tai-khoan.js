@@ -55,12 +55,8 @@
                         url: '/NguoiThue/GetById/' + id,
                         type: 'GET',
                         success: function (res) {
-                            if (res && res.email) {
-                                $('#TenDangNhap').val(res.email);
-                            } else {
-                                showWarning("Người thuê này chưa có Email, vui lòng nhập tay tên đăng nhập!");
-                                $('#TenDangNhap').val('').prop('disabled', false);
-                            }
+                            // Khách thuê đăng nhập bằng số điện thoại; để sửa được phòng khi số đó đã là tên đăng nhập của người khác.
+                            $('#TenDangNhap').val(res ? res.soDienThoai : '').prop('disabled', false);
                         }
                     });
                 }
@@ -332,7 +328,7 @@
 
                 Swal.fire({
                     title: 'Đặt lại mật khẩu?',
-                    text: 'Mật khẩu sẽ được đặt lại thành số điện thoại của người thuê. Bạn có chắc chắn?',
+                    text: 'Mật khẩu sẽ được đặt lại thành số điện thoại của người thuê (hoặc 6 số cuối CCCD nếu tên đăng nhập là số điện thoại). Bạn có chắc chắn?',
                     icon: 'question',
                     showCancelButton: true,
                     confirmButtonText: 'Đồng ý',

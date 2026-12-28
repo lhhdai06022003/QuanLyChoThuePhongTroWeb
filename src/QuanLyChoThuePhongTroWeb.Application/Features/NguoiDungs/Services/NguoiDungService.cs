@@ -118,7 +118,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
                 PasswordPolicy.LaMatKhauMacDinh(
                     matKhau,
                     user.TenDangNhap,
-                    user.Role == Role.KhachThue ? user.NguoiThue?.SoDienThoai : null);
+                    user.Role == Role.KhachThue ? user.NguoiThue?.SoDienThoai : null,
+                    user.Role == Role.KhachThue ? user.NguoiThue?.CCCD : null);
 
             return LoginResult.ThanhCong(new UserAuthDto
             {
@@ -358,6 +359,21 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.NguoiDungs.Services
             if (user == null || user.Role != Role.KhachThue || user.NguoiThue == null || string.IsNullOrEmpty(user.NguoiThue.SoDienThoai))
             {
                 return ServiceResult.Fail("Không thể đặt lại mật khẩu. Tài khoản không phải là Khách Thuê hoặc không có số điện thoại hợp lệ.");
+            }
+
+            // Tài khoản dùng số điện thoại làm tên đăng nhập: đặt theo CCCD để mật khẩu không trùng tên đăng nhập.
+            if (user.TenDangNhap.Length > 0 && user.TenDangNhap.All(char.IsAsciiDigit))
+            {
+                var matKhauCccd = PasswordPolicy.MatKhauTuCccd(user.NguoiThue.CCCD);
+                if (matKhauCccd == null)
+                {
+                    return ServiceResult.Fail("Không thể đặt lại mật khẩu. Hãy cập nhật CCCD của người thuê trước.");
+                }
+
+                user.MatKhauHash = _passwordService.HashPassword(matKhauCccd);
+                _store.Update(user);
+                await _unitOfWork.SaveChangesAsync();
+                return ServiceResult.Ok("Đặt lại mật khẩu thành 6 số cuối CCCD thành công!");
             }
 
             user.MatKhauHash = _passwordService.HashPassword(user.NguoiThue.SoDienThoai);

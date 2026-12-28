@@ -10,8 +10,7 @@ namespace QuanLyChoThuePhongTroWeb.Domain.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int NguoiThueId { get; set; }
         public string HoVaTen { get; set; }
-        [Required(ErrorMessage = "Email là bắt buộc để cấp tài khoản đăng nhập")]
-        [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
+        // Cột không cho NULL; người thuê không có email thì lưu chuỗi rỗng.
         public string Email { get; set; }
         public string SoDienThoai { get; set; }
         public string CCCD { get; set; }
