@@ -261,3 +261,11 @@ Thêm: `WEBSITES_PORT=8080`, `ASPNETCORE_ENVIRONMENT=Production`, `ASPNETCORE_FO
 - [ ] Mã QR trên hóa đơn: SePay còn Test mode thì QR trỏ tài khoản giả `0000000001`, chưa cho khách quét để chuyển tiền thật (Bước 8.2).
 - [ ] Tùy chọn: xóa hai ảnh test trên Cloudinary `room_listings/f8b48f30b10d847fdc45ab16c2efcf5b_jxertz` và `meter_readings/dien_001_gxwa8e`.
 - [x] 19 người thuê (ID 3–21) chưa có hợp đồng trên hệ thống: ai đang ở thật thì cần lập hợp đồng để tính tiền. Người dùng xác nhận 28/12/2026.
+
+## Sao lưu bằng pgAdmin (29/12/2026)
+
+- Người dùng backup `trosync` từ pgAdmin trên máy (Format Custom, UTF8, không lưu Owner/Privileges). Đã đọc mục lục file: đủ 39 bảng, 73 khóa ngoại.
+- [x] Khôi phục thử vào database trên máy `trosync_kiemtra`: người dùng báo số chi nhánh, phòng, người thuê, hợp đồng, hóa đơn và tổng tiền hóa đơn giống bản Azure.
+- Lịch: mỗi tháng một lần sau khi chốt hóa đơn, và trước khi chạy SQL xóa hoặc deploy bản có migration. Bản tự động của Azure giữ 7 ngày.
+- File backup có thông tin khách thật: để ngoài repo. Không chạy web với database khôi phục vì tác vụ nền có thể gửi email cho khách.
+- [ ] Chưa thử: Restore từ bản tự động của Azure sang server mới.
