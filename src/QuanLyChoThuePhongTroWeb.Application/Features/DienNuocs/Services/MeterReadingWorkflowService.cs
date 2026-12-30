@@ -1821,7 +1821,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DienNuocs.Services
             return InvoiceMeterLine.IsMeterLine(line.DichVu?.LoaiDichVu, line.TenDichVu, loai, keyword);
         }
 
-        private static bool LaHoaDonNhap(HoaDon inv) => inv.TrangThaiPhatHanh == TrangThaiPhatHanhHoaDon.Nhap;
+        private static bool LaHoaDonNhap(HoaDon inv) => !inv.IsDeleted && inv.TrangThaiPhatHanh == TrangThaiPhatHanhHoaDon.Nhap;
 
         private async Task RecalculateDraftInvoicesAsync(DichVuDienNuocCuaPhong period, IReadOnlyList<HoaDon> invoices, CancellationToken cancellationToken)
         {

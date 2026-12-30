@@ -403,6 +403,38 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             Assert.DoesNotContain("ls.tenNguoiThucHien", html);
         }
 
+        // Bảng không có cột mã: mã dài, trùng thông tin với cột phòng và kỳ. Mã vẫn nằm trong màn chi tiết.
+        [Fact]
+        public async Task IndexHtml_BangHoaDon_KhongCoCotMa()
+        {
+            var data = await SeedTestDataAsync("KhongCotMa");
+            var client = CreateHttpClient();
+            await LoginStaffAsync(client, data.StaffUsername, data.StaffPassword);
+
+            var html = ViewSource.WithOwnScripts(await client.GetStringAsync("/QuanLyNhaTro/QuanLyHoaDon"));
+            var dauBang = html.IndexOf("id=\"hoaDonTable\"", StringComparison.Ordinal);
+            var tieuDe = html[dauBang..html.IndexOf("</thead>", dauBang, StringComparison.Ordinal)];
+
+            Assert.DoesNotContain("Mã hóa đơn", tieuDe);
+            Assert.Equal(8, tieuDe.Split("<th").Length - 2); // trừ phần trước thẻ đầu và chính <thead>
+            Assert.DoesNotContain("\"data\": \"maHoaDon\"", html);
+            Assert.Contains("escapeHtml(res.maHoaDon)", html);
+        }
+
+        // Ô tích dùng chung cho bản nháp (tính lại) và hóa đơn đã chốt (công bố).
+        [Fact]
+        public async Task IndexHtml_ThanhChon_CoNutTinhLaiVaCongBo()
+        {
+            var data = await SeedTestDataAsync("ThanhChon");
+            var client = CreateHttpClient();
+            await LoginStaffAsync(client, data.StaffUsername, data.StaffPassword);
+
+            var html = ViewSource.WithOwnScripts(await client.GetStringAsync("/QuanLyNhaTro/QuanLyHoaDon"));
+            Assert.Contains("id=\"btnBulkTinhLai\"", html);
+            Assert.Contains("id=\"btnBulkCongBo\"", html);
+            Assert.Contains("HdTinhLai.openNhieu(", html);
+        }
+
         [Fact]
         public async Task GetById_Cancelled_OtherBranch_404()
         {

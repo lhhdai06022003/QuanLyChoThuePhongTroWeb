@@ -28,6 +28,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         private readonly IInvoiceLedgerService _ledgerService;
         private readonly IInvoicePaymentConfirmationService _paymentService;
         private readonly IInvoiceAdjustmentService _adjustmentService;
+        private readonly IInvoiceDraftService _draftService;
 
         public HoaDonController(
             IHoaDonService hoaDonService,
@@ -41,8 +42,10 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             IInvoiceViewService invoiceViewService,
             IInvoiceLedgerService ledgerService,
             IInvoicePaymentConfirmationService paymentService,
-            IInvoiceAdjustmentService adjustmentService)
+            IInvoiceAdjustmentService adjustmentService,
+            IInvoiceDraftService draftService)
         {
+            _draftService = draftService;
             _adjustmentService = adjustmentService;
             _ledgerService = ledgerService;
             _paymentService = paymentService;
@@ -278,6 +281,30 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             }, actorId, ct);
 
             return result.Success ? Ok(new { Message = result.Message, data = result.Data }) : this.ToErrorResult(result);
+        }
+
+        // Xóa hẳn bản nháp khỏi web; hóa đơn đã chốt hoặc đã gửi dùng Hủy hóa đơn bên dưới.
+        [HttpPost("/HoaDon/XoaNhap/{id}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> XoaNhap(int id, CancellationToken ct)
+        {
+            var result = await _draftService.XoaAsync(CurrentActorId, id, ct);
+            return result.Success ? Ok(new { Message = result.Message }) : this.ToErrorResult(result);
+        }
+
+        [HttpGet("/HoaDon/TinhLai/{id}")]
+        public async Task<IActionResult> XemTruocTinhLai(int id, CancellationToken ct)
+        {
+            var result = await _draftService.XemTruocTinhLaiAsync(CurrentActorId, id, ct);
+            return result.Success ? Ok(result.Data) : this.ToErrorResult(result);
+        }
+
+        [HttpPost("/HoaDon/TinhLai/{id}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TinhLai(int id, [FromBody] InvoiceRecalcReq req, CancellationToken ct)
+        {
+            var result = await _draftService.TinhLaiAsync(CurrentActorId, id, req, ct);
+            return result.Success ? Ok(new { Message = result.Message }) : this.ToErrorResult(result);
         }
 
         // Hủy hóa đơn (spec thanh toán §31.2: tự hủy lượt chờ thanh toán, chặn khi đang đối chiếu)

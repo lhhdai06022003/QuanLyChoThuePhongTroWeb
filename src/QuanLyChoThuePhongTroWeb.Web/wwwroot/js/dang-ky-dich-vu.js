@@ -1,7 +1,3 @@
-    // Render danh sách dịch vụ đăng ký vào container.
-    // containerId: ID của div container (không có #)
-    // data: Mảng DichVuChiNhanhWithDangKyRes từ API
-    // isNew: true nếu đang tạo mới hợp đồng (auto-tick MacDinh)
     // Lấy Ngày Bắt Đầu Hợp Đồng (hoặc ngày hôm nay)
     function getContractStartDate() {
         let flatpickrEl = document.getElementById('ThoiDiemBatDau');
@@ -33,6 +29,42 @@
         return `${year}-${month}-${day}`;
     }
 
+    // Phần ngày YYYY-MM-DD của chuỗi JSON (đã là giờ Việt Nam).
+    function ngayDichVu(giaTri) {
+        return giaTri ? String(giaTri).split('T')[0] : '';
+    }
+
+    // Ngày điền sẵn: đăng ký đang có giữ ngày đã lưu; hợp đồng mới lấy ngày bắt đầu trên form; phòng đang ở lấy gợi ý của server
+    // (ngày vào ở nếu chưa đăng ký dịch vụ nào, ngược lại là hôm nay).
+    function ngayBatDauDichVu(item, isNew) {
+        if (isNew) return getContractStartDate();
+        return ngayDichVu(item.ngayBatDau) || ngayDichVu(item.ngayBatDauGoiY) || getContractStartDate();
+    }
+
+    // Lời nhắc khi dịch vụ tính muộn hơn ngày khách vào ở; chuỗi rỗng khi không cần nhắc.
+    function nhacNgayDichVu(ngay, ngayVaoO) {
+        if (!ngay || !ngayVaoO || ngay <= ngayVaoO) return '';
+        let hien = v => v.split('-').reverse().join('/');
+        return `Khách vào ở ${hien(ngayVaoO)}, dịch vụ này tính tiền từ ${hien(ngay)}.`;
+    }
+
+    function capNhatNhacNgay($item, ngayVaoO) {
+        let chon = $item.find('.dkdv-checkbox').is(':checked');
+        let nhac = chon ? nhacNgayDichVu($item.find('.dkdv-date-input').val(), ngayVaoO) : '';
+        $item.find('.dkdv-date-hint').toggleClass('d-none', !nhac).text(nhac);
+    }
+
+    // Đổi ngày bắt đầu hợp đồng khi đang tạo mới: các ô ngày dịch vụ chưa sửa tay chạy theo.
+    function doiNgayBatDauDichVu(containerId, ngayMoi) {
+        $('#' + containerId).find('.dkdv-item').each(function () {
+            let $item = $(this);
+            let $ngay = $item.find('.dkdv-date-input');
+            if ($ngay.val() === $ngay.attr('data-mac-dinh')) $ngay.val(ngayMoi);
+            $ngay.attr('data-mac-dinh', ngayMoi);
+            capNhatNhacNgay($item, ngayMoi);
+        });
+    }
+
     // Render danh sách dịch vụ đăng ký vào container.
     // containerId: ID của div container (không có #)
     // data: Mảng DichVuChiNhanhWithDangKyRes từ API
@@ -52,9 +84,6 @@
             return;
         }
 
-        // Lấy ngày bắt đầu mặc định
-        let defaultStartDate = getContractStartDate();
-
         // Phân nhóm: Mặc định vs. Tùy chọn
         let defaults = data.filter(x => x.macDinh);
         let optionals = data.filter(x => !x.macDinh);
@@ -71,12 +100,7 @@
             `;
 
             defaults.forEach(function (item) {
-                let ngayBatDauStr = '';
-                if (item.ngayBatDau && !isNew) {
-                    ngayBatDauStr = item.ngayBatDau.split('T')[0];
-                } else {
-                    ngayBatDauStr = defaultStartDate;
-                }
+                let ngayBatDauStr = ngayBatDauDichVu(item, isNew);
 
                 // Dịch vụ mặc định: luôn selected, dùng hidden checkbox để collectDangKyDichVu vẫn thu thập được
                 html += `
@@ -107,10 +131,12 @@
                                 <label>Bắt đầu:</label>
                                 <input type="date" class="form-control form-control-sm dkdv-date-input" 
                                        data-date-id="${item.dichVuChiNhanhId}" 
+                                       data-mac-dinh="${ngayBatDauStr}"
                                        value="${ngayBatDauStr}">
                             </div>
                             <div class="dkdv-price dkdv-price-default">${formatVND(item.giaDichVu)}/${escapeHtml(item.donVi)}</div>
                         </div>
+                        <div class="dkdv-date-hint d-none" role="status"></div>
                     </div>
                 `;
             });
@@ -132,12 +158,7 @@
                 let qtyDisplay = isChecked ? '' : 'display:none;';
                 let soLuong = item.soLuong || 1;
 
-                let ngayBatDauStr = '';
-                if (item.ngayBatDau && !isNew) {
-                    ngayBatDauStr = item.ngayBatDau.split('T')[0];
-                } else {
-                    ngayBatDauStr = defaultStartDate;
-                }
+                let ngayBatDauStr = ngayBatDauDichVu(item, isNew);
 
                 html += `
                     <div class="dkdv-item dkdv-optional ${selectedClass}" data-dkdv-id="${item.dichVuChiNhanhId}">
@@ -166,10 +187,12 @@
                                 <label>Bắt đầu:</label>
                                 <input type="date" class="form-control form-control-sm dkdv-date-input" 
                                        data-date-id="${item.dichVuChiNhanhId}" 
+                                       data-mac-dinh="${ngayBatDauStr}"
                                        value="${ngayBatDauStr}">
                             </div>
                             <div class="dkdv-price">${formatVND(item.giaDichVu)}/${escapeHtml(item.donVi)}</div>
                         </div>
+                        <div class="dkdv-date-hint d-none" role="status"></div>
                     </div>
                 `;
             });
@@ -189,6 +212,15 @@
             $container.find(`[data-qty-for="${dvId}"]`).show();
             $container.find(`[data-date-for="${dvId}"]`).show();
         }
+
+        // Nhắc khi ngày tính dịch vụ muộn hơn ngày vào ở (cập nhật lại khi đổi ngày hoặc tick).
+        let ngayVaoO = isNew ? null : ngayDichVu(data[0].ngayVaoO);
+        $container.find('.dkdv-item').each(function () {
+            let $item = $(this);
+            let capNhat = () => capNhatNhacNgay($item, ngayVaoO || (isNew ? getContractStartDate() : ''));
+            $item.find('.dkdv-date-input, .dkdv-checkbox').on('change', capNhat);
+            capNhat();
+        });
 
         // Event: checkbox change → toggle selected class + qty & date visibility (chỉ cho tùy chọn)
         $container.find('.dkdv-optional .dkdv-checkbox').on('change', function () {

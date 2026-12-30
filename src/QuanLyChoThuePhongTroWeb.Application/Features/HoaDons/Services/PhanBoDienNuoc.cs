@@ -25,12 +25,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
 
         // Số điện, nước đã tính ở các hóa đơn còn hiệu lực của hợp đồng khác cùng phòng, cùng kỳ (khóa là PhongTroId).
         // Khách cũ trả phòng đã trả đủ số đồng hồ thì khách mới vào cùng tháng không bị tính lại phần đó.
+        // boQuaHoaDonId: hóa đơn đang được tính lại, không coi số của chính nó là phần hợp đồng khác đã tính.
         public static async Task<IReadOnlyDictionary<int, (decimal Dien, decimal Nuoc)>> TaiDaTinhAsync(
             IHoaDonStore store,
             IReadOnlyList<HopDong> hopDongs,
             IReadOnlySet<int> hopDongCoHoaDon,
             IReadOnlyDictionary<int, DichVuDienNuocCuaPhong> kyTheoPhong,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            int boQuaHoaDonId = 0)
         {
             var kyCanXem = hopDongs
                 .GroupBy(h => h.PhongTroId)
@@ -46,7 +48,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
             var hoaDons = await store.GetInvoicesByMeterReadingIdsAsync(kyCanXem.Select(k => k.DichVuDienNuocCuaPhongId).ToList(), ct);
             foreach (var ky in kyCanXem)
             {
-                var cungKy = hoaDons.Where(h => h.DichVuDienNuocCuaPhongId == ky.DichVuDienNuocCuaPhongId).ToList();
+                // Store trả cả bản đã hủy, đã xóa: không lọc thì hủy rồi lập lại sẽ trừ hai lần.
+                var cungKy = hoaDons.Where(h => !h.IsDeleted && h.DichVuDienNuocCuaPhongId == ky.DichVuDienNuocCuaPhongId && h.HoaDonId != boQuaHoaDonId).ToList();
                 daTinh[ky.PhongTroId] = (
                     cungKy.Sum(h => SoLuongDongDau(h, LoaiDichVu.Dien, "điện")),
                     cungKy.Sum(h => SoLuongDongDau(h, LoaiDichVu.Nuoc, "nước")));

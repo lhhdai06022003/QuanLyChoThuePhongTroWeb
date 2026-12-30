@@ -127,6 +127,40 @@
             '. Chỉ số cũ lấy theo số đầu kỳ bạn đã nhập, các tháng trước coi như đã tính ngoài hệ thống.';
     }
 
+    // Hỏi lại khi có phòng nghi chọn nhầm kỳ. Trả 'chot' (vẫn chốt kỳ đang mở), 'doi' (đã chuyển sang kỳ trước) hoặc 'thoi'.
+    function hoiNhamKy(dsId) {
+        var nghi = dsId.filter(function (id) { return T.nghiNhamKy(Kho.layPhong(id), Kho.layNhap(id)); });
+        if (nghi.length === 0) return Promise.resolve('chot');
+
+        var loc = Kho.boLoc();
+        var truoc = T.kyTruoc(loc);
+        var kyTruoc = 'tháng ' + truoc.thang + '/' + truoc.nam;
+        var kyNay = 'tháng ' + loc.thang + '/' + loc.nam;
+        var tenPhong = nghi.map(function (id) { return Kho.layPhong(id).tenPhong; }).join(', ');
+        var mau = window.getComputedStyle(document.documentElement);
+        return Swal.fire({
+            icon: 'warning',
+            titleText: 'Bạn đang chốt ' + kyNay + ', có đúng không?',
+            text: tenPhong + ' có hợp đồng từ ' + kyTruoc + ' nhưng chưa có số điện nước ' + kyTruoc + '. Chốt ' + kyNay +
+                ' xong sẽ không nhập được ' + kyTruoc + ' nữa.' +
+                (Kho.luuDuoc() ? '' : ' Trình duyệt đang chặn lưu tạm nên đổi kỳ thì phải gõ lại số.'),
+            showDenyButton: true,
+            showCancelButton: true,
+            // Hộp cảnh báo mặc định có nút xác nhận đỏ; ở đây đổi kỳ là lựa chọn an toàn nên dùng màu chính.
+            confirmButtonColor: mau.getPropertyValue('--tblr-primary').trim() || undefined,
+            denyButtonColor: mau.getPropertyValue('--tblr-secondary').trim() || undefined,
+            confirmButtonText: 'Đổi sang tháng ' + truoc.thang,
+            denyButtonText: 'Vẫn chốt tháng ' + loc.thang,
+            cancelButtonText: 'Xem lại'
+        }).then(function (r) {
+            if (r.isDenied) return 'chot';
+            if (!r.isConfirmed) return 'thoi';
+            Kho.chuyenNhapVeKyTruoc(nghi);
+            doiKy(-1);
+            return 'doi';
+        });
+    }
+
     function tinhCanhBaoHtml(phong, nhap, loai) {
         if (T.biKhoa(phong, nhap) || nhap.batDau) return { show: false, lop: '', text: '', goiY: null };
         var w = Kho.canhBao(phong.phongTroId, loai);
@@ -680,6 +714,12 @@
 
     function moHopXacNhanChot(dsId) {
         if (!dsId || dsId.length === 0 || Kho.dangChot()) return;
+        hoiNhamKy(dsId).then(function (kq) {
+            if (kq === 'chot') hienHopXacNhanChot(dsId);
+        });
+    }
+
+    function hienHopXacNhanChot(dsId) {
 
         var items = dsId.map(function (id) {
             var p = Kho.layPhong(id);
@@ -1169,7 +1209,8 @@
         tinhCanhBao: tinhCanhBaoHtml,
         laTuAnhDaXacNhan: laTuAnhDaXacNhan,
         cauCanhBao: cauCanhBao,
-        cauBatDau: cauBatDau
+        cauBatDau: cauBatDau,
+        hoiNhamKy: hoiNhamKy
     };
 
     $(document).ready(function () {

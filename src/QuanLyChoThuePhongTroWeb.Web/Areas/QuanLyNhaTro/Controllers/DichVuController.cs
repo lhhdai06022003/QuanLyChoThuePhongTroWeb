@@ -150,7 +150,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         public async Task<IActionResult> LuuDangKyDichVu([FromBody] DangKyDichVuReq request)
         {
             var result = await _dichVuService.LuuDangKyDichVuAsync(CurrentActorId, request);
-            return result.Success ? Ok(new { Message = "Đăng ký dịch vụ thành công!" }) : this.ToErrorResult(result);
+            return result.Success ? Ok(new { Success = true, Message = result.Message, NhacHoaDon = result.Data as string }) : this.ToErrorResult(result);
         }
     }
 }

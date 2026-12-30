@@ -31,7 +31,7 @@ Rà soát toàn dự án tìm ra 14 lỗi logic, người dùng duyệt sửa c�
 
 ## Lưu ý khi dùng
 
-- Hóa đơn đã lập giữ nguyên tiền. Hóa đơn nháp lập trước bản sửa chỉ tính lại khi sửa chỉ số; muốn tính lại thì hủy nháp rồi tạo lại.
+- Hóa đơn đã lập giữ nguyên tiền. Hóa đơn nháp lập trước bản sửa chỉ tự tính lại khi sửa chỉ số; muốn tính lại thì bấm Tính lại trên bản nháp ([tinh-lai-hoa-don-nhap](../tinh-lai-hoa-don-nhap/README.md)).
 - Hóa đơn đã phát hành khóa chỉ số của kỳ. Khách mới vào cùng tháng sau đó không bị tính điện nước trong tháng này, phần dùng thật nằm ở kỳ sau.
 
 ## Kiểm thử

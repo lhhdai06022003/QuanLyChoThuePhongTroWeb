@@ -93,8 +93,9 @@
 
             <div id="bulkToolbar" class="hd-bulk d-none align-items-center justify-content-between px-3 py-2">
                 <span id="bulkSelectedText">Đã chọn 0 hóa đơn</span>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-sm btn-primary" id="btnBulkCongBo">Công bố các hóa đơn đã chọn</button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary d-none" id="btnBulkTinhLai"></button>
+                    <button type="button" class="btn btn-sm btn-primary d-none" id="btnBulkCongBo"></button>
                     <button type="button" class="btn btn-sm btn-ghost-secondary" id="btnBulkClear">Bỏ chọn</button>
                 </div>
             </div>
@@ -103,9 +104,8 @@
                 <thead>
                     <tr>
                         <th class="w-1 text-center align-middle" style="width: 44px; min-width: 44px;">
-                            <input type="checkbox" id="checkAllInvoices" class="form-check-input m-0" aria-label="Chọn tất cả hóa đơn đã chốt" />
+                            <input type="checkbox" id="checkAllInvoices" class="form-check-input m-0" aria-label="Chọn tất cả hóa đơn nháp và đã chốt trong trang" />
                         </th>
-                        <th>Mã hóa đơn</th>
                         <th>Phòng</th>
                         <th>Người thuê</th>
                         <th>Kỳ</th>
@@ -178,7 +178,7 @@
                         <table class="table card-table table-vcenter table-sm table-bordered" id="congBoKetQuaTable">
                             <thead>
                                 <tr>
-                                    <th>Mã HĐ</th>
+                                    <th>Hóa đơn</th>
                                     <th>Công bố</th>
                                     <th>Thông báo cổng</th>
                                     <th>Email</th>
@@ -402,6 +402,7 @@
 @section Scripts {
     <script src="~/js/hoadon-thanhtoan-quanly.js" asp-append-version="true"></script>
     <script src="~/js/hoadon-dieuchinh.js" asp-append-version="true"></script>
+    <script src="~/js/hoadon-tinhlai.js" asp-append-version="true"></script>
     <script>
         // Giá trị từ server cho wwwroot/js/hoadon-danh-sach.js (file tĩnh không qua Razor).
         window.hoaDonConfig = {

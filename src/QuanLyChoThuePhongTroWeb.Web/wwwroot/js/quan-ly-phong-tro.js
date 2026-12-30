@@ -432,11 +432,11 @@
                         'dichVuPhongContainer',
                         function (res) {
                             $btn.prop('disabled', false).html('<i class="ti ti-device-floppy me-1"></i> Lưu dữ liệu');
-                            if (res && res.success) {
-                                showSuccess(res.message || 'Đăng ký dịch vụ thành công!');
-                                $('#dichVuPhongModal').modal('hide');
+                            $('#dichVuPhongModal').modal('hide');
+                            if (res && res.nhacHoaDon) {
+                                showWarning(res.message + ' ' + res.nhacHoaDon);
                             } else {
-                                showError(res?.message || 'Đã có lỗi xảy ra!');
+                                showSuccess((res && res.message) || 'Đăng ký dịch vụ thành công!');
                             }
                         },
                         function (errMsg) {

@@ -244,6 +244,15 @@
         return { nhap: ke, boQua: boQua };
     }
 
+    function kyTruoc(loc) {
+        return loc.thang > 1 ? { thang: loc.thang - 1, nam: loc.nam } : { thang: 12, nam: loc.nam - 1 };
+    }
+
+    // Tick "bắt đầu theo dõi" trong khi tháng trước phòng đã có hợp đồng mà chưa có số: thường là chọn nhầm kỳ.
+    function nghiNhamKy(phong, nhap) {
+        return Boolean(phong.khoaViKyTruoc && phong.coTheBatDauTheoDoi && nhap && nhap.batDau);
+    }
+
     function laTuAnhChinhThuc(phong, loai, giaTri) {
         var f = truongDongHo(phong, loai);
         return Boolean(f.coAnhChinhThuc && f.giaTriAnh !== null && f.giaTriAnh !== undefined && giaTri === Number(f.giaTriAnh));
@@ -335,6 +344,8 @@
         sapXepPhong: sapXepPhong,
         vetDongHo: vetDongHo,
         khoiPhuc: khoiPhuc,
+        kyTruoc: kyTruoc,
+        nghiNhamKy: nghiNhamKy,
         taoMucChot: taoMucChot,
         phongKe: phongKe,
         hangDoiAnh: hangDoiAnh,

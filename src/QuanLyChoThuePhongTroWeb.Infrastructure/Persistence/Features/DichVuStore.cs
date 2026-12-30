@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -7,6 +8,7 @@ using QuanLyChoThuePhongTroWeb.Application.Common.Models;
 using QuanLyChoThuePhongTroWeb.Application.Features.DichVus.DTOs;
 using QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Persistence;
 using QuanLyChoThuePhongTroWeb.Domain.Entities;
+using QuanLyChoThuePhongTroWeb.Domain.Enums;
 
 namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 {
@@ -204,6 +206,33 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
         public void AddDangKyDichVu(DangKyDichVu entity)
         {
             _context.DangKyDichVus.Add(entity);
+        }
+
+        public async Task<(DateTime BatDauUtc, bool DaTungDangKy)?> GetHopDongDangOAsync(int phongTroId, CancellationToken cancellationToken = default)
+        {
+            var row = await _context.HopDongs
+                .Where(h => h.PhongTroId == phongTroId && !h.IsDeleted && h.TrangThaiHopDong == TrangThaiHopDong.DangHoatDong)
+                .OrderByDescending(h => h.ThoiDiemBatDau)
+                .Select(h => new
+                {
+                    h.ThoiDiemBatDau,
+                    DaTungDangKy = _context.DangKyDichVus.Any(d => d.PhongTroId == phongTroId && (d.NgayKetThuc == null || d.NgayKetThuc >= h.ThoiDiemBatDau))
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            return row == null ? null : (row.ThoiDiemBatDau, row.DaTungDangKy);
+        }
+
+        public async Task<IReadOnlyList<(int Thang, int Nam)>> GetKyHoaDonNhapAsync(int phongTroId, CancellationToken cancellationToken = default)
+        {
+            var rows = await _context.HoaDons
+                .Where(h => h.HopDong.PhongTroId == phongTroId && !h.IsDeleted && h.TrangThaiPhatHanh == TrangThaiPhatHanhHoaDon.Nhap)
+                .Select(h => new { h.Thang, h.Nam })
+                .Distinct()
+                .OrderBy(x => x.Nam).ThenBy(x => x.Thang)
+                .ToListAsync(cancellationToken);
+
+            return rows.Select(x => (x.Thang, x.Nam)).ToList();
         }
     }
 }

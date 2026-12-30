@@ -348,6 +348,23 @@
         }
     }
 
+    // Chuyển số đang gõ của các phòng sang kỳ trước (chọn nhầm kỳ). Chỉ chuyển trên máy này, chưa gửi server; trả về kỳ đích.
+    function chuyenNhapVeKyTruoc(ids) {
+        var truoc = T.kyTruoc(locHienTai);
+        var keyDich = khoaNhap({ chiNhanhId: locHienTai.chiNhanhId, thang: truoc.thang, nam: truoc.nam });
+        var bang = docBangNhap(keyDich);
+        ids.forEach(function (id) {
+            var p = layPhong(id);
+            if (!p) return;
+            // Ảnh gắn với kỳ đang mở nên không đi theo; dấu vết phải là của phòng chưa có ảnh thì kỳ đích mới nhận số.
+            var chuaCoAnh = Object.assign({}, p, { isDaChot: false, coAnhDienChinhThuc: false, coAnhNuocChinhThuc: false });
+            bang[String(p.phongTroId)] = taoBanLuu(chuaCoAnh, layNhap(id));
+        });
+        ghiBangNhap(keyDich, bang);
+        boNhap(ids);
+        return truoc;
+    }
+
     function lamMoi(ids) {
         var loc = boLoc();
         var seq = taiSeq;
@@ -759,6 +776,7 @@
         layNhap: layNhap,
         suaNhap: suaNhap,
         boNhap: boNhap,
+        chuyenNhapVeKyTruoc: chuyenNhapVeKyTruoc,
         lamMoi: lamMoi,
         chot: chot,
         dangChot: dangChot,

@@ -178,6 +178,12 @@
 .dkdv-date-input {
     width: 125px;
 }
+.dkdv-date-hint {
+    grid-column: 1 / -1;
+    font-size: 0.8rem;
+    color: var(--ts-wait);
+    text-align: right;
+}
 
 .dkdv-price {
     font-size: 0.85rem;

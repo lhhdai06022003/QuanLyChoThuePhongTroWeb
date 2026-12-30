@@ -40,6 +40,7 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             return await _context.HoaDons
                 .FromSqlInterpolated($"SELECT * FROM hoa_don WHERE \"HoaDonId\" = {hoaDonId} AND \"IsDeleted\" = false FOR UPDATE")
                 .Include(h => h.ChiTietHoaDonDichVus)
+                    .ThenInclude(ct => ct.DichVu)
                 .Include(h => h.DichVuDienNuocCuaPhong)
                 .Include(h => h.HopDong)
                     .ThenInclude(hd => hd.PhongTro)

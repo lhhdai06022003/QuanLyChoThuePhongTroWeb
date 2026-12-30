@@ -8,6 +8,35 @@ namespace QuanLyChoThuePhongTroWeb.Domain.UnitTests
 {
     public class InvoiceWorkflowTests
     {
+        private static readonly DateTime LucXoa = new(2026, 12, 29, 3, 0, 0, DateTimeKind.Utc);
+
+        [Fact]
+        public void XoaBanNhap_DanhDauXoa_GiuTrangThaiNhap_GhiLichSu()
+        {
+            var hoaDon = new HoaDon { TongTien = 1_000_000m };
+
+            hoaDon.XoaBanNhap(5, LucXoa);
+
+            Assert.True(hoaDon.IsDeleted);
+            Assert.Equal(TrangThaiPhatHanhHoaDon.Nhap, hoaDon.TrangThaiPhatHanh);
+            var lichSu = Assert.Single(hoaDon.LichSuTrangThaiHoaDons);
+            Assert.Equal((5, LucXoa), (lichSu.NguoiThucHienId, lichSu.NgayThucHien));
+            Assert.Throws<InvalidOperationException>(() => hoaDon.XoaBanNhap(5, LucXoa));
+        }
+
+        [Theory]
+        [InlineData(TrangThaiPhatHanhHoaDon.ChoDuyet, TrangThaiHoaDon.ChuaThanhToan)]
+        [InlineData(TrangThaiPhatHanhHoaDon.DaGui, TrangThaiHoaDon.ChuaThanhToan)]
+        [InlineData(TrangThaiPhatHanhHoaDon.Nhap, TrangThaiHoaDon.DaThanhToan)]
+        public void XoaVaTinhLai_ChiChoBanNhapChuaThu(TrangThaiPhatHanhHoaDon phatHanh, TrangThaiHoaDon thanhToan)
+        {
+            var hoaDon = new HoaDon { TongTien = 1_000_000m, TrangThaiPhatHanh = phatHanh, TrangThaiHoaDon = thanhToan };
+
+            Assert.Throws<InvalidOperationException>(() => hoaDon.XoaBanNhap(5, LucXoa));
+            Assert.Throws<InvalidOperationException>(() => hoaDon.TinhLaiBanNhap(5, 1m, "x", LucXoa));
+            Assert.Equal((false, 1_000_000m), (hoaDon.IsDeleted, hoaDon.TongTien));
+        }
+
         [Fact]
         public void HoaDon_DefaultValues_AreCorrect()
         {

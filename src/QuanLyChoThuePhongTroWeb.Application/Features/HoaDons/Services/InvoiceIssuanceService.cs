@@ -271,55 +271,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                     continue;
                 }
 
-                var chiTietList = new List<ChiTietHoaDon>();
-                var tongTien = 0m;
-
-                if (tienPhongData.SoTien > 0)
-                {
-                    chiTietList.Add(new ChiTietHoaDon
-                    {
-                        TenDichVu = tienPhongData.DienGiai,
-                        DonGia = hd.TienThuePhong,
-                        SoLuong = 1,
-                        TongTien = tienPhongData.SoTien,
-                        DichVuId = null
-                    });
-                    tongTien += tienPhongData.SoTien;
-                }
-
+                List<ChiTietHoaDon> chiTietList;
                 try
                 {
-                    var tongNgayO = tongNgayOTheoPhong[hd.PhongTroId];
-                    var daTinh = daTinhTheoPhong.GetValueOrDefault(hd.PhongTroId);
-                    var dienData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoDienMoi, meterPeriod.ChiSoDienCu, meterPeriod.DonGiaDien, "Tiền điện", tienPhongData.SoNgayO, tongNgayO);
-                    dienData = PhanBoDienNuoc.GioiHan(dienData, meterPeriod.ChiSoDienMoi - meterPeriod.ChiSoDienCu, daTinh.Dien, meterPeriod.DonGiaDien, "Tiền điện");
-                    if (dienData.SoTien > 0)
-                    {
-                        chiTietList.Add(new ChiTietHoaDon
-                        {
-                            TenDichVu = dienData.DienGiai,
-                            DonGia = meterPeriod.DonGiaDien,
-                            SoLuong = decimal.Round(dienData.SoLuong, 3, MidpointRounding.AwayFromZero),
-                            TongTien = dienData.SoTien,
-                            DichVuId = null
-                        });
-                        tongTien += dienData.SoTien;
-                    }
-
-                    var nuocData = _calculatorService.TinhTienDienNuoc(meterPeriod.ChiSoNuocMoi, meterPeriod.ChiSoNuocCu, meterPeriod.DonGiaNuoc, "Tiền nước", tienPhongData.SoNgayO, tongNgayO);
-                    nuocData = PhanBoDienNuoc.GioiHan(nuocData, meterPeriod.ChiSoNuocMoi - meterPeriod.ChiSoNuocCu, daTinh.Nuoc, meterPeriod.DonGiaNuoc, "Tiền nước");
-                    if (nuocData.SoTien > 0)
-                    {
-                        chiTietList.Add(new ChiTietHoaDon
-                        {
-                            TenDichVu = nuocData.DienGiai,
-                            DonGia = meterPeriod.DonGiaNuoc,
-                            SoLuong = decimal.Round(nuocData.SoLuong, 3, MidpointRounding.AwayFromZero),
-                            TongTien = nuocData.SoTien,
-                            DichVuId = null
-                        });
-                        tongTien += nuocData.SoTien;
-                    }
+                    chiTietList = InvoiceDraftLines.Dung(_calculatorService, hd, meterPeriod, tienPhongData, tongNgayOTheoPhong[hd.PhongTroId],
+                        daTinhTheoPhong.GetValueOrDefault(hd.PhongTroId), serviceLookup[hd.PhongTroId], incidentLookup[hd.PhongTroId]);
                 }
                 catch (InvalidOperationException ex)
                 {
@@ -336,39 +292,6 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                     continue;
                 }
 
-                var dsDichVu = serviceLookup[hd.PhongTroId];
-                foreach (var dk in dsDichVu)
-                {
-                    var dvChiNhanh = dk.DichVuChiNhanh;
-                    var dv = dvChiNhanh?.DichVu;
-                    if (dvChiNhanh == null || dv == null || MeterServiceClassifier.IsMeterBased(dv.LoaiDichVu, dv.TenDichVu, dv.DonVi))
-                        continue;
-
-                    var dvData = _calculatorService.TinhTienDichVuCoDinh(dvChiNhanh.GiaDichVu, dk.SoLuong, dv.TenDichVu, dk.NgayBatDau, dk.NgayKetThuc, request.Thang, request.Nam, hd.ThoiDiemBatDau, hd.ThoiDiemKetThuc);
-                    if (dvData.SoTien > 0)
-                    {
-                        chiTietList.Add(new ChiTietHoaDon
-                        {
-                            TenDichVu = dvData.DienGiai,
-                            DonGia = dvChiNhanh.GiaDichVu,
-                            SoLuong = dk.SoLuong,
-                            TongTien = dvData.SoTien,
-                            DichVuId = dv.DichVuId
-                        });
-                        tongTien += dvData.SoTien;
-                    }
-                }
-
-                var suCos = incidentLookup[hd.PhongTroId]
-                    .Where(sc => sc.NguoiThueId == hd.NguoiThueId)
-                    .ToList();
-                var incidentLines = InvoiceIncidentLines.BuildIncidentLines(suCos);
-                foreach (var scLine in incidentLines)
-                {
-                    chiTietList.Add(scLine);
-                    tongTien += scLine.TongTien;
-                }
-
                 var baseInvoiceCode = $"HD-{chiNhanh.MaChiNhanh}-P{baseRoomName}-{hd.HopDongId}-{request.Thang:D2}{request.Nam}";
                 var cancelledCount = cancelledCounts.TryGetValue(hd.HopDongId, out var soBanHuy) ? soBanHuy : 0;
                 var finalInvoiceCode = cancelledCount > 0 ? $"{baseInvoiceCode}-R{cancelledCount}" : baseInvoiceCode;
@@ -379,7 +302,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                     HopDongId = hd.HopDongId,
                     Thang = request.Thang,
                     Nam = request.Nam,
-                    TongTien = InvoiceMoney.RoundVnd(tongTien),
+                    TongTien = InvoiceMoney.RoundVnd(chiTietList.Sum(x => x.TongTien)),
                     TrangThaiHoaDon = TrangThaiHoaDon.ChuaThanhToan,
                     TrangThaiPhatHanh = TrangThaiPhatHanhHoaDon.Nhap,
                     DichVuDienNuocCuaPhongId = meterPeriod.DichVuDienNuocCuaPhongId,

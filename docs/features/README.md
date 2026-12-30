@@ -29,6 +29,7 @@ Các README sau mô tả **công việc dự kiến và người sở hữu**, t
 | [Cải tiến giao diện ghi điện nước](ghi-dien-nuoc/README.md) | — | Duyệt 19/12/2026, nhánh `feature/ghi-dien-nuoc` (tách từ `feature/chi-so-dau-ky`), chưa commit. Ba đợt xong 20/12/2026: bảng nhập có nháp, Đi ghi số trên điện thoại, Duyệt ảnh lần lượt. Không đổi schema. Chờ kiểm tay và thử ảnh thật ([review](ghi-dien-nuoc/review.md)) |
 | [Lịch job nền không cần sổ "đã gửi"](lich-job-nen-khong-so/spec.md) | — | Duyệt 20/11/2026, nhánh `feature/bo-file-trang-thai-job`: nhắc hóa đơn và cảnh báo hợp đồng chạy 8:00 giờ VN mỗi ngày, gửi theo mốc (hóa đơn quá hạn 5, 10, 15... ngày; hợp đồng còn 30/15 ngày; ngày hết hạn), bỏ `sent_*.json` và `BackgroundJobs__StatePath`. Không đổi schema |
 | [Sửa lỗi logic 28/12/2026](sua-loi-logic/README.md) | A | 14 lỗi hóa đơn, điện nước, hợp đồng, dịch vụ, chi nhánh, tài khoản; code xong trên `feature/sua-loi-logic`, không đổi schema |
+| [Tính lại, xóa hóa đơn nháp](tinh-lai-hoa-don-nhap/README.md) | A | Tính lại và xóa bản nháp, ngày bắt đầu dịch vụ theo ngày vào ở, cảnh báo nhầm kỳ điện nước; code xong trên `feature/tinh-lai-hoa-don-nhap`, không đổi schema |
 
 Quyền sở hữu file và lịch 60 ngày nằm trong [roadmap](../roadmap-60-ngay.md). Không đánh dấu hoàn thành chỉ vì đã có entity, migration hoặc thư mục tài liệu.
 

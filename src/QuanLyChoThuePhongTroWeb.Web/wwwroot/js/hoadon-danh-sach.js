@@ -27,13 +27,35 @@
             let targetPhongTroId = urlPhongTroId;
 
             // ========== Selection & Bulk Actions ==========
-            var selectedIds = new Map(); // id -> maHoaDon
+            var selectedIds = new Map(); // id -> { ten: phòng và kỳ, trangThai: trạng thái phát hành }
+
+            // Bản nháp chọn để tính lại, hóa đơn đã chốt chọn để công bố.
+            const NHAP = 0, DA_CHOT = 2;
+            function chonDuoc(trangThai) { return trangThai === NHAP || trangThai === DA_CHOT; }
+            function dangChon(trangThai) {
+                return Array.from(selectedIds, ([id, hd]) => ({ id: id, ten: hd.ten, trangThai: hd.trangThai }))
+                    .filter(hd => hd.trangThai === trangThai);
+            }
+
+            // Bảng không có cột mã nên hộp thoại gọi hóa đơn theo phòng và kỳ, ví dụ "phòng P2 (11/2026)".
+            function tenGoiHoaDon(row) {
+                const chiNhanh = canHienChiNhanh() && row.tenChiNhanh ? `, ${row.tenChiNhanh}` : '';
+                return `phòng ${row.tenPhong} (${row.thang}/${row.nam}${chiNhanh})`;
+            }
+
+            // Xem nhiều chi nhánh cùng lúc thì tên phòng có thể trùng nhau.
+            function canHienChiNhanh() {
+                return $('#filterChiNhanh').val() === '0' && $('#filterChiNhanh option').length > 2;
+            }
 
             function updateBulkToolbar() {
                 const count = selectedIds.size;
                 if (count > 0) {
                     $('#bulkToolbar').removeClass('d-none').addClass('d-flex');
                     $('#bulkSelectedText').text(`Đã chọn ${count} hóa đơn`);
+                    const soNhap = dangChon(NHAP).length, soChot = dangChon(DA_CHOT).length;
+                    $('#btnBulkTinhLai').toggleClass('d-none', soNhap === 0).text(`Tính lại ${soNhap} bản nháp`);
+                    $('#btnBulkCongBo').toggleClass('d-none', soChot === 0).text(`Công bố ${soChot} hóa đơn đã chốt`);
                 } else {
                     $('#bulkToolbar').addClass('d-none').removeClass('d-flex');
                 }
@@ -106,9 +128,12 @@
                         $(api.table().body()).find('td.dataTables_empty').html(emptyTableHtml);
                     }
 
-                    // Bỏ khỏi selectedIds những id đang hiện trong trang mà không còn là Đã chốt
+                    // Hóa đơn đang chọn mà vừa đổi trạng thái: cập nhật, hoặc bỏ chọn nếu không còn chọn được
                     currentRows.forEach(row => {
-                        if (row.trangThaiPhatHanhValue !== 2 && selectedIds.has(row.hoaDonId)) {
+                        if (!selectedIds.has(row.hoaDonId)) return;
+                        if (chonDuoc(row.trangThaiPhatHanhValue)) {
+                            selectedIds.get(row.hoaDonId).trangThai = row.trangThaiPhatHanhValue;
+                        } else {
                             selectedIds.delete(row.hoaDonId);
                         }
                     });
@@ -131,16 +156,19 @@
                     {
                         "data": null, "className": "text-center align-middle", "orderable": false, "width": "44px",
                         "render": function(data, type, row) {
-                            if (row.trangThaiPhatHanhValue === 2) {
+                            if (chonDuoc(row.trangThaiPhatHanhValue)) {
                                 const isChecked = selectedIds.has(row.hoaDonId) ? 'checked' : '';
                                 const isDisabled = (!selectedIds.has(row.hoaDonId) && selectedIds.size >= 50) ? 'disabled title="Tối đa 50 hóa đơn mỗi lần"' : '';
-                                return `<input type="checkbox" class="form-check-input m-0 invoice-select" data-id="${row.hoaDonId}" data-ma="${escapeHtml(row.maHoaDon)}" aria-label="Chọn hóa đơn ${escapeHtml(row.maHoaDon)}" ${isChecked} ${isDisabled} />`;
+                                return `<input type="checkbox" class="form-check-input m-0 invoice-select" data-id="${row.hoaDonId}" data-trangthai="${row.trangThaiPhatHanhValue}" data-ten="${escapeHtml(tenGoiHoaDon(row))}" aria-label="Chọn hóa đơn ${escapeHtml(tenGoiHoaDon(row))}" ${isChecked} ${isDisabled} />`;
                             }
                             return '';
                         }
                     },
-                    { "data": "maHoaDon", "className": "align-middle fw-medium text-nowrap", "render": (d) => escapeHtml(d) },
-                    { "data": "tenPhong", "className": "align-middle", "render": (d) => escapeHtml(d) },
+                    {
+                        "data": "tenPhong", "className": "align-middle",
+                        "render": (d, type, row) => `<span class="fw-medium">${escapeHtml(d)}</span>` +
+                            (canHienChiNhanh() ? `<div class="small text-secondary">${escapeHtml(row.tenChiNhanh)}</div>` : '')
+                    },
                     { "data": "tenNguoiThue", "className": "align-middle", "render": (d) => escapeHtml(d) },
                     { "data": null, "className": "align-middle text-secondary hd-num", "orderable": false, "render": (d) => `${d.thang}/${d.nam}` },
                     { "data": "tongTien", "className": "text-end align-middle hd-num", "render": (d) => formatVND(d) },
@@ -184,6 +212,13 @@
                                                 </button>
                                                 <button class="dropdown-item btn-edit py-2" data-id="${data}">
                                                     <i class="ti ti-edit me-2"></i> Chỉnh sửa
+                                                </button>
+                                                <button class="dropdown-item btn-tinhlai py-2" data-id="${data}">
+                                                    <i class="ti ti-calculator me-2"></i> Tính lại
+                                                </button>
+                                                <div class="dropdown-divider"></div>
+                                                <button class="dropdown-item btn-xoanhap text-danger py-2" data-id="${data}" data-ten="${escapeHtml(tenGoiHoaDon(row))}">
+                                                    <i class="ti ti-trash me-2"></i> Xóa bản nháp
                                                 </button>
                                             ` : ''}
                                             ${row.trangThaiPhatHanhValue === 1 && isAdmin ? `
@@ -241,13 +276,13 @@
             // ========== Selection Events ==========
             $('#hoaDonTable').on('change', '.invoice-select', function() {
                 const id = parseInt($(this).data('id'));
-                const ma = $(this).data('ma');
+                const ten = $(this).data('ten');
                 if (this.checked) {
                     if (selectedIds.size < 50) {
-                        selectedIds.set(id, ma);
+                        selectedIds.set(id, { ten: ten, trangThai: $(this).data('trangthai') });
                     } else {
                         this.checked = false;
-                        showWarning('Mỗi lần chỉ được công bố tối đa 50 hóa đơn.');
+                        showWarning('Mỗi lần chỉ được chọn tối đa 50 hóa đơn.');
                     }
                 } else {
                     selectedIds.delete(id);
@@ -259,10 +294,10 @@
                 const isChecked = this.checked;
                 $('.invoice-select').each(function() {
                     const id = parseInt($(this).data('id'));
-                    const ma = $(this).data('ma');
+                    const ten = $(this).data('ten');
                     if (isChecked) {
                         if (selectedIds.size < 50) {
-                            selectedIds.set(id, ma);
+                            selectedIds.set(id, { ten: ten, trangThai: $(this).data('trangthai') });
                             $(this).prop('checked', true);
                         }
                     } else {
@@ -280,15 +315,26 @@
                 updateBulkToolbar();
             });
 
+            $('#btnBulkTinhLai').click(function() {
+                const nhap = dangChon(NHAP);
+                if (nhap.length === 0) return;
+                HdTinhLai.openNhieu(nhap, function(daLuuIds) {
+                    daLuuIds.forEach(id => selectedIds.delete(id));
+                    updateBulkToolbar();
+                    table.ajax.reload(null, false);
+                });
+            });
+
             $('#btnBulkCongBo').click(function() {
-                if (selectedIds.size === 0) return;
-                const ids = Array.from(selectedIds.keys());
-                const codes = Array.from(selectedIds.values());
+                const daChot = dangChon(DA_CHOT);
+                if (daChot.length === 0) return;
+                const ids = daChot.map(hd => hd.id);
+                const tens = daChot.map(hd => hd.ten);
                 let textConfirm = '';
-                if (codes.length <= 10) {
-                    textConfirm = codes.join(', ');
+                if (tens.length <= 10) {
+                    textConfirm = tens.join('; ');
                 } else {
-                    textConfirm = codes.slice(0, 10).join(', ') + `... và ${codes.length - 10} hóa đơn khác`;
+                    textConfirm = tens.slice(0, 10).join('; ') + `... và ${tens.length - 10} hóa đơn khác`;
                 }
                 Swal.fire({
                     title: 'Xác nhận công bố hóa đơn?',
@@ -339,6 +385,8 @@
                 $('#congBoTomTat').text(`Đã công bố ${soDaCongBo}/${totalRequested}`);
                 const tbody = $('#congBoKetQuaTable tbody').empty();
                 items.forEach(item => {
+                    const ten = selectedIds.get(item.hoaDonId)?.ten;
+                    const tenHienThi = ten ? ten.charAt(0).toUpperCase() + ten.slice(1) : item.maHoaDon;
                     let congBoBadge = item.congBoThanhCong
                         ? '<span class="status status-green"><span class="status-dot"></span>Thành công</span>'
                         : '<span class="status status-danger"><span class="status-dot"></span>Thất bại</span>';
@@ -355,7 +403,7 @@
                     const emailSub = item.emailChiTiet ? `<div class="small text-secondary">${escapeHtml(item.emailChiTiet)}</div>` : '';
                     tbody.append(`
                         <tr>
-                            <td class="fw-medium">${escapeHtml(item.maHoaDon)}</td>
+                            <td class="fw-medium">${escapeHtml(tenHienThi)}</td>
                             <td>${congBoBadge}</td>
                             <td>${escapeHtml(item.thongBaoCong || '-')}</td>
                             <td>
@@ -1053,6 +1101,33 @@
                     hoaDonId: $(this).data('id'),
                     maHoaDon: $(this).data('ma'),
                     onDone: function () { table.ajax.reload(null, false); }
+                });
+            });
+
+            // ========== Tính lại và xóa bản nháp ==========
+            $('#hoaDonTable').on('click', '.btn-tinhlai', function() {
+                HdTinhLai.open($(this).data('id'), function() { table.ajax.reload(null, false); });
+            });
+
+            $('#hoaDonTable').on('click', '.btn-xoanhap', function() {
+                const id = $(this).data('id');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Xóa bản nháp?',
+                    text: `Hóa đơn ${$(this).data('ten')} sẽ biến mất khỏi danh sách. Số điện nước đã chốt vẫn giữ nguyên, có thể phát sinh lại hóa đơn.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Đồng ý xóa',
+                    cancelButtonText: 'Đóng'
+                }).then(function(result) {
+                    if (!result.isConfirmed) return;
+                    $.post(`/HoaDon/XoaNhap/${id}`)
+                        .done(function(res) {
+                            selectedIds.delete(id);
+                            updateBulkToolbar();
+                            showSuccess(res.message);
+                            table.ajax.reload(null, false);
+                        })
+                        .fail(function(xhr) { showError(xhr.responseJSON?.message || 'Không xóa được bản nháp.'); });
                 });
             });
 

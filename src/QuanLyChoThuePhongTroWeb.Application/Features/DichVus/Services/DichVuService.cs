@@ -253,6 +253,11 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
             var dichVuChiNhanhs = await _store.GetActiveDichVuChiNhanhsAsync(chiNhanhId);
             var dangKys = await _store.GetActiveDangKyDichVusAsync(phongTroId);
 
+            // Đăng ký lần đầu thì tính từ ngày vào ở; đăng ký thêm (hoặc đăng ký lại sau khi ngừng) tính từ hôm nay,
+            // nếu không khách ở lâu sẽ bị tính cả những ngày chưa dùng.
+            var hopDong = await _store.GetHopDongDangOAsync(phongTroId);
+            var goiY = hopDong is { DaTungDangKy: false } moi ? moi.BatDauUtc : DateTime.UtcNow;
+
             var result = dichVuChiNhanhs.Select(dcn =>
             {
                 var dk = dangKys.FirstOrDefault(d => d.DichVuChiNhanhId == dcn.DichVuChiNhanhId);
@@ -266,7 +271,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
                     IsSelected = dk != null,
                     SoLuong = dk?.SoLuong ?? 1,
                     DangKyDichVuId = dk?.DangKyDichVuId,
-                    NgayBatDau = dk?.NgayBatDau
+                    NgayBatDau = dk?.NgayBatDau,
+                    NgayBatDauGoiY = goiY,
+                    NgayVaoO = hopDong?.BatDauUtc
                 };
             }).OrderByDescending(x => x.MacDinh).ThenBy(x => x.TenDichVu).ToList();
 
@@ -289,11 +296,18 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
             if (input.DichVus.Any(x => x.IsSelected && !bangGiaCuaChiNhanh.Contains(x.DichVuChiNhanhId)))
                 return ServiceResult.Fail("Có dịch vụ không thuộc bảng giá của chi nhánh chứa phòng.");
 
-            return ServiceResult.FromTuple(await LuuDangKyDichVuCoreAsync(input));
+            var (loi, daDoi) = await LuuDangKyDichVuCoreAsync(input);
+            if (loi != null) return ServiceResult.Fail(loi);
+
+            // Hóa đơn chỉ lấy dịch vụ lúc phát sinh, nên phải nhắc khi phòng còn bản nháp. Data = lời nhắc, null khi không cần.
+            var kyNhap = daDoi ? await _store.GetKyHoaDonNhapAsync(input.PhongTroId) : Array.Empty<(int Thang, int Nam)>();
+            return ServiceResult.Ok("Đăng ký dịch vụ thành công!", kyNhap.Count == 0 ? null
+                : $"Hóa đơn nháp tháng {string.Join(", ", kyNhap.Select(k => $"{k.Thang}/{k.Nam}"))} của phòng chưa đổi theo. Vào Quản lý hóa đơn, bấm Tính lại trên bản nháp đó.");
         }
 
-        private async Task<(bool IsSuccess, string? ErrorMessage)> LuuDangKyDichVuCoreAsync(DangKyDichVuReq input)
+        private async Task<(string? Loi, bool DaDoi)> LuuDangKyDichVuCoreAsync(DangKyDichVuReq input)
         {
+            var daDoi = false;
 
             using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -315,6 +329,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
                         {
                             if (existing.SoLuong != targetQty)
                             {
+                                daDoi = true;
                                 // Form luôn gửi lại ngày bắt đầu đang lưu: giữ nguyên ngày đó nghĩa là đổi số lượng từ hôm nay,
                                 // chọn ngày muộn hơn là đổi từ ngày đó, chọn ngày sớm hơn là sửa lại cả đăng ký.
                                 var ngayCuVn = existing.NgayBatDau.AddHours(7).Date;
@@ -343,12 +358,14 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
                             {
                                 if (item.NgayBatDau.HasValue)
                                 {
+                                    daDoi |= existing.NgayBatDau.AddHours(7).Date != item.NgayBatDau.Value.Date;
                                     existing.NgayBatDau = targetStart;
                                 }
                             }
                         }
                         else
                         {
+                            daDoi = true;
                             _store.AddDangKyDichVu(new DangKyDichVu
                             {
                                 PhongTroId = input.PhongTroId,
@@ -362,6 +379,7 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
                     {
                         if (existing != null)
                         {
+                            daDoi = true;
                             existing.NgayKetThuc = DateTime.UtcNow;
                         }
                     }
@@ -369,13 +387,13 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.Services
 
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
-                return (true, null);
+                return (null, daDoi);
             }
             catch (Exception e)
             {
                 await transaction.RollbackAsync();
                 string errorDetails = e.InnerException != null ? e.InnerException.Message : e.Message;
-                return (false, $"Lỗi hệ thống: {errorDetails}");
+                return ($"Lỗi hệ thống: {errorDetails}", false);
             }
         }
     }

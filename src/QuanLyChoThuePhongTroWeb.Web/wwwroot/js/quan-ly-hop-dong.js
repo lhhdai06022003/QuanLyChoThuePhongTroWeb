@@ -139,6 +139,13 @@
             window.batDauPicker = flatpickr("#ThoiDiemBatDau", { dateFormat: "d/m/Y", locale: "vn" });
             window.ketThucPicker = flatpickr("#ThoiDiemKetThuc", { dateFormat: "d/m/Y", locale: "vn" });
 
+            // Tạo hợp đồng mới: đổi ngày bắt đầu sau khi đã chọn phòng thì ngày tính dịch vụ phải chạy theo.
+            $('#ThoiDiemBatDau').on('change', function () {
+                if (window.currentHopDongId === 0 && $(this).val()) {
+                    doiNgayBatDauDichVu('hopDongDichVuContainer', getContractStartDate());
+                }
+            });
+
             // Khởi tạo Select2 trong Modal (có dropdownParent tránh lỗi mất focus trong BS5 modal)
             if ($('#NguoiThueId').length > 0) {
                 $('#NguoiThueId').select2({
@@ -748,8 +755,12 @@
                                     saveDangKyDichVu(
                                         parseInt(phongTroId),
                                         'hopDongDichVuContainer',
-                                        function () {
-                                            showToastr(res.message || "Thao tác thành công!", "success");
+                                        function (resDichVu) {
+                                            if (resDichVu && resDichVu.nhacHoaDon) {
+                                                showToastr((res.message || "Thao tác thành công!") + " " + resDichVu.nhacHoaDon, "warning");
+                                            } else {
+                                                showToastr(res.message || "Thao tác thành công!", "success");
+                                            }
                                             bootstrap.Modal.getOrCreateInstance(document.getElementById('hopDongModal')).hide();
                                             table.ajax.reload(null, false);
                                         },

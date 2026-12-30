@@ -319,6 +319,55 @@ namespace QuanLyChoThuePhongTroWeb.Domain.Entities
             });
         }
 
+        // Bản nháp chưa tới tay khách nên xóa mềm luôn, không chuyển sang Đã hủy: bản đã hủy còn hiện trên web và làm đổi mã bản sau (-R1).
+        public void XoaBanNhap(int nguoiXoaId, DateTime nowUtc)
+        {
+            KiemTraSuaBanNhap(nguoiXoaId);
+            IsDeleted = true;
+            GhiLichSuGiuTrangThai(nguoiXoaId, nowUtc, "Xóa bản nháp");
+        }
+
+        public void TinhLaiBanNhap(int nguoiThucHienId, decimal tongTienMoi, string lyDo, DateTime nowUtc)
+        {
+            KiemTraSuaBanNhap(nguoiThucHienId);
+            if (tongTienMoi < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tongTienMoi), "Tổng tiền hóa đơn không được âm.");
+            }
+
+            TongTien = tongTienMoi;
+            GhiLichSuGiuTrangThai(nguoiThucHienId, nowUtc, lyDo);
+        }
+
+        private void KiemTraSuaBanNhap(int nguoiThucHienId)
+        {
+            if (nguoiThucHienId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(nguoiThucHienId), "Người thực hiện không hợp lệ.");
+            }
+
+            if (IsDeleted || TrangThaiPhatHanh != TrangThaiPhatHanhHoaDon.Nhap || TrangThaiHoaDon != TrangThaiHoaDon.ChuaThanhToan)
+            {
+                throw new InvalidOperationException("Chỉ áp dụng cho hóa đơn nháp chưa thu tiền.");
+            }
+        }
+
+        private void GhiLichSuGiuTrangThai(int nguoiThucHienId, DateTime nowUtc, string lyDo)
+        {
+            NgayCapNhat = nowUtc;
+            LichSuTrangThaiHoaDons.Add(new LichSuTrangThaiHoaDon
+            {
+                HoaDonId = HoaDonId,
+                TrangThaiPhatHanhCu = TrangThaiPhatHanh,
+                TrangThaiPhatHanhMoi = TrangThaiPhatHanh,
+                TrangThaiThanhToanCu = TrangThaiHoaDon,
+                TrangThaiThanhToanMoi = TrangThaiHoaDon,
+                NguoiThucHienId = nguoiThucHienId,
+                NgayThucHien = nowUtc,
+                LyDo = lyDo
+            });
+        }
+
         // nguoiThucHienId có giá trị thì ghi một dòng lịch sử (trạng thái giữ nguyên) làm dấu vết cấu hình.
         public void CauHinhThanhToanMotPhan(bool choPhep, decimal? soTienToiThieu, int? nguoiThucHienId = null, DateTime? nowUtc = null)
         {

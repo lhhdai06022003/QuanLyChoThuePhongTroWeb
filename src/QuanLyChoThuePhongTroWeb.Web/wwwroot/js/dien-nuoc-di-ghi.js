@@ -374,6 +374,13 @@
         Kho.kiemNgay(id).then(function (canhBao) {
             return conDung() && hoiLai(p, canhBao);
         }).then(function (dongY) {
+            if (!dongY || !conDung()) return false;
+            return Bang.hoiNhamKy([id]).then(function (kq) {
+                // Đã chuyển sang kỳ trước: về bảng để thấy kỳ mới cùng số vừa mang theo.
+                if (kq === 'doi') cheDo.dong();
+                return kq === 'chot';
+            });
+        }).then(function (dongY) {
             if (!dongY || !conDung()) return 'thoi';
             return Kho.chot([id], LY_DO).then(function () { return 'xong'; });
         }).catch(function (err) {

@@ -67,6 +67,7 @@ namespace QuanLyChoThuePhongTroWeb.Application
             services.AddScoped<IHoaDonCalculatorService, HoaDonCalculatorService>();
             services.AddScoped<IHoaDonService, HoaDonService>();
             services.AddScoped<IInvoiceIssuanceService, InvoiceIssuanceService>();
+            services.AddScoped<IInvoiceDraftService, InvoiceDraftService>();
             services.AddScoped<IAutoInvoiceService, AutoInvoiceService>();
             services.AddScoped<IInvoicePublicationService, InvoicePublicationService>();
             services.AddScoped<IInvoiceAdjustmentService, InvoiceAdjustmentService>();

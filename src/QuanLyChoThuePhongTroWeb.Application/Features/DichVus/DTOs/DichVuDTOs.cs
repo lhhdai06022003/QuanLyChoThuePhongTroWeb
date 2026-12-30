@@ -81,5 +81,9 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.DichVus.DTOs
         public int SoLuong { get; set; } = 1;
         public int? DangKyDichVuId { get; set; }
         public DateTime? NgayBatDau { get; set; }
+        // Ngày điền sẵn khi đăng ký mới: ngày vào ở nếu phòng chưa đăng ký dịch vụ nào, ngược lại là hôm nay.
+        public DateTime NgayBatDauGoiY { get; set; }
+        // Ngày bắt đầu hợp đồng đang hiệu lực; null khi phòng trống.
+        public DateTime? NgayVaoO { get; set; }
     }
 }

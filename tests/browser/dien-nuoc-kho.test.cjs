@@ -350,3 +350,48 @@ test('kiemBatThuong xoa o hoac doi so cu qua lamMoi thi xoa cache daKiem de kiem
     assert.equal((await kho.kiemNgay(1)).length, 1);
     assert.equal(hoi, 3);
 });
+
+test('chuyen so dang go ve ky truoc: ky truoc nhan du so, ky dang mo het nhap', async () => {
+    const storage = taoLocalStorage();
+    const batDau = { chiSoDienCu: 0, chiSoNuocCu: 0, coTheBatDauTheoDoi: true };
+    const { kho } = taoKho(storage, opts => opts.success([
+        phong({ ...batDau, isLocked: opts.data.thang === 1, khoaViKyTruoc: opts.data.thang === 1 }),
+        phong({ ...batDau, phongTroId: 2, tenPhong: 'A102' })
+    ]));
+    kho.khoiTao({ nguoiDungId: 1 });
+    await kho.taiDanhSach(1, 1, 2027);
+    kho.suaNhap(1, { batDau: true, dienCu: '5216', dien: '5254', nuocCu: '897', nuoc: '906' });
+    kho.suaNhap(2, { dien: '50' });
+
+    assert.deepEqual({ ...kho.chuyenNhapVeKyTruoc([1]) }, { thang: 12, nam: 2026 });
+    assert.equal(kho.layNhap(1).dien, '');
+    assert.equal(kho.layNhap(2).dien, '50');
+
+    const kq = await kho.taiDanhSach(1, 12, 2026);
+    assert.equal(kq.khoiPhuc, 1);
+    assert.deepEqual({ ...kho.layNhap(1) }, { dien: '5254', nuoc: '906', batDau: true, dienCu: '5216', nuocCu: '897' });
+});
+
+test('chuyen ve ky truoc: phong co anh chinh thuc van mang duoc so da go', async () => {
+    const storage = taoLocalStorage();
+    const { kho } = taoKho(storage, opts => opts.success([phong({
+        chiSoDienCu: 0, chiSoNuocCu: 0, coTheBatDauTheoDoi: true,
+        coAnhDienChinhThuc: opts.data.thang === 12, giaTriDienXacNhanTuAnh: opts.data.thang === 12 ? 120 : null
+    })]));
+    kho.khoiTao({ nguoiDungId: 1 });
+    await kho.taiDanhSach(1, 12, 2026);
+    kho.suaNhap(1, { batDau: true, dienCu: '100', dien: '120', nuocCu: '10', nuoc: '18' });
+    kho.chuyenNhapVeKyTruoc([1]);
+    await kho.taiDanhSach(1, 11, 2026);
+    assert.equal(kho.layNhap(1).dien, '120');
+    assert.equal(kho.layNhap(1).nuoc, '18');
+});
+
+test('nghi nham ky chi khi tick bat dau theo doi ma thang truoc con thieu', () => {
+    const { T } = taoKho(taoLocalStorage(), () => {});
+    const p = phong({ khoaViKyTruoc: true, coTheBatDauTheoDoi: true });
+    assert.equal(T.nghiNhamKy(p, { batDau: true }), true);
+    assert.equal(T.nghiNhamKy(p, { batDau: false }), false);
+    assert.equal(T.nghiNhamKy(phong({ coTheBatDauTheoDoi: true }), { batDau: true }), false);
+    assert.deepEqual({ ...T.kyTruoc({ thang: 12, nam: 2026 }) }, { thang: 11, nam: 2026 });
+});
