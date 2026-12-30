@@ -6,7 +6,7 @@ using static QuanLyChoThuePhongTroWeb.Web.IntegrationTests.BranchScopeKit;
 
 namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 {
-    // Thư viện chỉ nạp ở trang dùng (docs/features/toi-uu-hieu-nang): kiểm HTML thật có thư viện, đúng thứ tự
+    // Chart.js, Select2 chỉ nạp ở trang dùng, flatpickr nạp ở layout: kiểm HTML thật có thư viện, đúng thứ tự
     // (thư viện -> cấu hình tiếng Việt của Select2 ở layout -> script của trang), và trang khác không còn nạp.
     [Collection(WebTestCollection.Name)]
     public class LayoutLibraryPageTests
@@ -46,7 +46,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             var html = await HtmlAsync(admin, "/QuanLyNhaTro/QuanLyHopDong");
 
             InOrder(html, "flatpickr/4.6.13/flatpickr.min.css", "select2/4.0.13/css/select2.min.css");
-            InOrder(html, "flatpickr/4.6.13/flatpickr.min.js", "flatpickr/4.6.13/l10n/vn.min.js", "select2/4.0.13/js/select2.full.min.js",
+            InOrder(html, "flatpickr/4.6.13/flatpickr.min.js", "flatpickr/4.6.13/l10n/vn.min.js", "/js/date-picker.js", "select2/4.0.13/js/select2.full.min.js",
                 "$.fn.select2.defaults.set('language'", "/js/quan-ly-hop-dong.js");
             // Mã của màn (gọi flatpickr, Select2) nằm ở file tĩnh nạp sau cùng.
             Assert.Contains("flatpickr(\"#filterDateRange\"", ViewSource.Read("wwwroot", "js", "quan-ly-hop-dong.js"));
@@ -54,7 +54,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         }
 
         [Fact]
-        public async Task Dashboard_LoadsPinnedChartJs_BeforeDashboardScript_AndNoDatePickerOrSelect2()
+        public async Task Dashboard_LoadsPinnedChartJs_BeforeDashboardScript_AndNoSelect2()
         {
             var w = await SeedAsync(_factory);
             var (admin, _) = await LoginAsync(_factory, w.Admin);
@@ -62,7 +62,6 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             var html = await HtmlAsync(admin, "/QuanLyNhaTro/Dashboard");
 
             InOrder(html, "/lib/chart.js/4.6.1/chart.umd.min.js", "/js/dashboard.js");
-            Assert.DoesNotContain("flatpickr", html);
             Assert.DoesNotContain("select2.full.min.js", html);
         }
 
@@ -124,7 +123,7 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         }
 
         [Fact]
-        public async Task InvoicePage_LoadsNoneOfThePageOnlyLibraries()
+        public async Task InvoicePage_LoadsDatePickerOnce_AndNoPageOnlyLibraries()
         {
             var w = await SeedAsync(_factory);
             var (admin, _) = await LoginAsync(_factory, w.Admin);
@@ -132,7 +131,8 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
             var html = await HtmlAsync(admin, "/QuanLyNhaTro/QuanLyHoaDon");
 
             Assert.DoesNotContain("chart.js", html);
-            Assert.DoesNotContain("flatpickr.min.js", html);
+            InOrder(html, "flatpickr/4.6.13/flatpickr.min.js", "/js/date-picker.js", "/js/hoadon-danh-sach.js");
+            Assert.Equal(2, html.Split("flatpickr.min.js").Length);
             Assert.DoesNotContain("select2.full.min.js", html);
         }
     }

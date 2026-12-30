@@ -33,7 +33,9 @@ function moManHinh(nguoiThue) {
     };
     $.fn = { dataTable: { render: { text: () => null } } };
     $.ajax = opts => opts.success?.(nguoiThue);
-    const context = vm.createContext({ $, jQuery: $, window: {}, document: {}, console, escapeHtml: String });
+    const context = vm.createContext({ $, jQuery: $, console, escapeHtml: String, danhSoDongDataTable() {},
+        window: { TroDatePicker: { setValue: (o, giaTri) => values.set('#' + o.id, giaTri) } },
+        document: { getElementById: id => ({ id }) } });
     vm.runInContext(source, context);
     return { bam: sel => handlers.get(sel).call({}), giaTri: id => values.get('#' + id) };
 }
@@ -41,12 +43,14 @@ function moManHinh(nguoiThue) {
 test('bấm Sửa: đổ đủ thông tin người thuê vào form, gồm quê quán', () => {
     const man = moManHinh({
         hoVaTen: 'Nguyễn Văn A', email: '', soDienThoai: '0901234567', cccd: '079123456789',
+        ngaySinh: '1990-03-15T00:00:00',
         noiCapCCCD: 'Cục CSQLHC', queQuan: 'Bến Tre', ghiChu: 'ca đêm'
     });
 
     man.bam('.btn-edit');
 
     assert.equal(man.giaTri('QueQuan'), 'Bến Tre');
+    assert.equal(man.giaTri('NgaySinh'), '1990-03-15');
     assert.deepEqual(['HoVaTen', 'Email', 'SoDienThoai', 'CCCD', 'NoiCapCCCD', 'GhiChu'].map(man.giaTri),
         ['Nguyễn Văn A', '', '0901234567', '079123456789', 'Cục CSQLHC', 'ca đêm']);
 });

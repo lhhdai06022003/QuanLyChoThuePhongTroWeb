@@ -77,16 +77,17 @@ test('nhắc khi dịch vụ tính muộn hơn ngày vào ở, không nhắc khi
 
 test('đổi ngày bắt đầu hợp đồng: ô chưa sửa tay chạy theo, ô đã sửa tay giữ nguyên', () => {
     const o = (giaTri, macDinh) => {
-        const ngay = { v: giaTri, md: macDinh,
+        const ngay = { get 0() { return ngay; }, v: giaTri, md: macDinh,
             val(x) { if (x === undefined) return ngay.v; ngay.v = x; return ngay; },
             attr(_, x) { if (x === undefined) return ngay.md; ngay.md = x; return ngay; } };
         const nhac = { toggleClass: () => nhac, text: () => nhac };
-        return { ngay, find: s => s === '.dkdv-date-input' ? ngay : s === '.dkdv-date-hint' ? nhac : { is: () => true } };
+        return { ngay, find: s => s === '[data-date-id]' ? ngay : s === '.dkdv-date-hint' ? nhac : { is: () => true } };
     };
     const items = [o('2026-12-29', '2026-12-29'), o('2026-12-15', '2026-12-29')];
     const context = vm.createContext({
         $: x => typeof x === 'string' ? { find: () => ({ each: f => items.forEach(i => f.call(i)) }) } : x,
-        document: { getElementById: () => null }
+        document: { getElementById: () => null },
+        window: { TroDatePicker: { setValue: (o, giaTri) => o.val(giaTri) } }
     });
     vm.runInContext(source, context);
     context.doiNgayBatDauDichVu('x', '2026-11-01');

@@ -32,7 +32,7 @@ function moManHinh(nguoiThue) {
     };
     $.fn = { dataTable: { render: { text: () => null } } };
     $.ajax = opts => { if (opts.url.startsWith('/NguoiThue/GetById/')) opts.success(nguoiThue); };
-    const context = vm.createContext({ $, jQuery: $, window: {}, document: {}, console, escapeHtml: String, showWarning() {} });
+    const context = vm.createContext({ $, jQuery: $, window: {}, document: {}, console, escapeHtml: String, showWarning() {}, danhSoDongDataTable() {} });
     vm.runInContext(source, context);
     const doi = (id, v) => { values.set(id, v); handlers.get(id).call({ id }); };
     return { doi, giaTri: id => values.get(id), khoa: id => disabled.get(id) };

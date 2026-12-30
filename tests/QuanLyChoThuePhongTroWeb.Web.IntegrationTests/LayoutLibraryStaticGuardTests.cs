@@ -3,8 +3,9 @@ using Xunit;
 
 namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 {
-    // Chart.js, Select2, flatpickr không còn nạp ở layout chung mà chỉ ở trang dùng (docs/features/toi-uu-hieu-nang).
-    // Chặn trang mới gọi thư viện mà quên khai báo partial, vì lỗi đó chỉ lộ ra ở trình duyệt ("flatpickr is not defined").
+    // Chart.js, Select2 chỉ nạp ở trang dùng (docs/features/toi-uu-hieu-nang). flatpickr nạp ở layout chung từ 30/12/2026:
+    // date-picker.js đổi mọi ô ngày, tháng, giờ sang lịch tiếng Việt nên trang nào cũng có thể cần.
+    // Chặn trang mới gọi thư viện mà quên khai báo partial, vì lỗi đó chỉ lộ ra ở trình duyệt ("Chart is not defined").
     public class LayoutLibraryStaticGuardTests
     {
         private static string WebRoot()
@@ -20,7 +21,6 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
 
         private static readonly (string Name, Regex Usage, string Partial, string? Css)[] Libraries =
         {
-            ("flatpickr", new Regex(@"\bflatpickr\("), "_FlatpickrJs", "flatpickr/4.6.13/flatpickr.min.css"),
             ("Select2", new Regex(@"\.select2\(\s*\{"), "_Select2Js", "select2/4.0.13/css/select2.min.css"),
             ("Chart.js", new Regex(@"new Chart\("), "_ChartJs", null)
         };
@@ -41,16 +41,30 @@ namespace QuanLyChoThuePhongTroWeb.Web.IntegrationTests
         }
 
         [Fact]
-        public void ManagerLayout_DoesNotLoadPageOnlyLibraries()
+        public void ManagerLayout_LoadsDatePicker_ButNotPageOnlyLibraries()
         {
             var layout = File.ReadAllText(Path.Combine(WebRoot(), "Views", "Shared", "_Layout.cshtml"));
 
-            Assert.DoesNotContain("flatpickr.min.js", layout);
-            Assert.DoesNotContain("flatpickr.min.css", layout);
+            Assert.Contains("<partial name=\"_FlatpickrCss\" />", layout);
+            var datePicker = layout.IndexOf("<partial name=\"_FlatpickrJs\" />", StringComparison.Ordinal);
+            var pageLibraries = layout.IndexOf("RenderSectionAsync(\"ThuVienScripts\"", StringComparison.Ordinal);
+            Assert.True(datePicker >= 0 && datePicker < pageLibraries, "_FlatpickrJs phải nạp ở layout, trước thư viện và script của trang.");
             Assert.DoesNotContain("select2.full.min.js", layout);
             Assert.DoesNotContain("select2.min.css", layout);
             Assert.DoesNotContain("chart.umd", layout);
-            Assert.Contains("RenderSectionAsync(\"ThuVienScripts\"", layout);
+        }
+
+        // Trang khai báo lại thì flatpickr nạp hai lần, mất cấu hình tiếng Việt mà date-picker.js đã đặt.
+        [Fact]
+        public void ManagerPages_DoNotLoadDatePickerAgain()
+        {
+            var root = WebRoot();
+            var again = Directory.EnumerateFiles(Path.Combine(root, "Areas", "QuanLyNhaTro", "Views"), "*.cshtml", SearchOption.AllDirectories)
+                .Where(f => Regex.IsMatch(File.ReadAllText(f), "_Flatpickr(Js|Css)\"|flatpickr\\.min\\.(js|css)"))
+                .Select(f => Path.GetRelativePath(root, f))
+                .ToList();
+
+            Assert.True(again.Count == 0, "Layout đã nạp flatpickr, bỏ khai báo ở: " + string.Join(", ", again));
         }
 
         [Fact]
