@@ -50,7 +50,7 @@
 
     function capNhatNhacNgay($item, ngayVaoO) {
         let chon = $item.find('.dkdv-checkbox').is(':checked');
-        let nhac = chon ? nhacNgayDichVu($item.find('.dkdv-date-input').val(), ngayVaoO) : '';
+        let nhac = chon ? nhacNgayDichVu($item.find('[data-date-id]').val(), ngayVaoO) : '';
         $item.find('.dkdv-date-hint').toggleClass('d-none', !nhac).text(nhac);
     }
 
@@ -58,8 +58,10 @@
     function doiNgayBatDauDichVu(containerId, ngayMoi) {
         $('#' + containerId).find('.dkdv-item').each(function () {
             let $item = $(this);
-            let $ngay = $item.find('.dkdv-date-input');
-            if ($ngay.val() === $ngay.attr('data-mac-dinh')) $ngay.val(ngayMoi);
+            let $ngay = $item.find('[data-date-id]');
+            if ($ngay.val() === $ngay.attr('data-mac-dinh')) {
+                window.TroDatePicker.setValue($ngay[0], ngayMoi);
+            }
             $ngay.attr('data-mac-dinh', ngayMoi);
             capNhatNhacNgay($item, ngayMoi);
         });
@@ -130,7 +132,7 @@
                             <div class="dkdv-date-group">
                                 <label>Bắt đầu:</label>
                                 <input type="date" class="form-control form-control-sm dkdv-date-input" 
-                                       data-date-id="${item.dichVuChiNhanhId}" 
+                                       data-date-id="${item.dichVuChiNhanhId}" aria-label="Ngày bắt đầu dịch vụ"
                                        data-mac-dinh="${ngayBatDauStr}"
                                        value="${ngayBatDauStr}">
                             </div>
@@ -186,7 +188,7 @@
                             <div class="dkdv-date-group" data-date-for="${item.dichVuChiNhanhId}" style="${qtyDisplay}">
                                 <label>Bắt đầu:</label>
                                 <input type="date" class="form-control form-control-sm dkdv-date-input" 
-                                       data-date-id="${item.dichVuChiNhanhId}" 
+                                       data-date-id="${item.dichVuChiNhanhId}" aria-label="Ngày bắt đầu dịch vụ"
                                        data-mac-dinh="${ngayBatDauStr}"
                                        value="${ngayBatDauStr}">
                             </div>
@@ -218,7 +220,7 @@
         $container.find('.dkdv-item').each(function () {
             let $item = $(this);
             let capNhat = () => capNhatNhacNgay($item, ngayVaoO || (isNew ? getContractStartDate() : ''));
-            $item.find('.dkdv-date-input, .dkdv-checkbox').on('change', capNhat);
+            $item.find('[data-date-id], .dkdv-checkbox').on('change', capNhat);
             capNhat();
         });
 

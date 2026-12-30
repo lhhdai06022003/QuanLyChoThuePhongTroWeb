@@ -18,9 +18,7 @@
                         "className": "text-center align-middle",
                         "orderable": false,
                         "searchable": false,
-                        "render": function (data, type, row, meta) {
-                            return meta.row + meta.settings._iDisplayStart + 1;
-                        }
+                        "defaultContent": ""
                     },
                     {
                         "data": "maChiNhanh",
@@ -38,13 +36,15 @@
                     { "data": "soDienThoai", "render": $.fn.dataTable.render.text() },
                     {
                         "data": "ngayTao",
-                        "render": function(data) {
-                            if(!data) return "";
+                        "render": function(data, type) {
+                            if (type === 'sort' || type === 'type') return data || '';
+                            if (!data) return "";
                             return String(data).slice(0, 10).split('-').reverse().join('/');
                         }
                     },
                     {
                         "data": "chiNhanhId",
+                        "orderable": false,
                         "className": "text-center align-middle",
                         "render": function (data) {
                             // Vẽ 2 nút Sửa và Xóa cho mỗi dòng bằng Ghost Buttons hiện đại
@@ -61,7 +61,8 @@
                         }
                     }
                 ],
-                "order": [[ 0, "desc" ]] // Sắp xếp ID giảm dần (mới nhất lên trên)
+                "drawCallback": danhSoDongDataTable,
+                "order": []
             });
 
                 // --- SỰ KIỆN LƯU DỮ LIỆU ---

@@ -45,19 +45,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         [HttpPost("/HopDong/DanhSachHopDongSideAsync")]
         public async Task<IActionResult> DanhSachHopDongSideAsync([FromForm] HopDongFilterReq request)
         {
-            var form = Request.Form;
-
-            // Nhóm 1: Trích xuất các tham số điều khiển cấu trúc Table
-            var tableParams = new DataTableRequest
-            {
-                Draw = int.TryParse(form["draw"].FirstOrDefault(), out int d) ? d : 1,
-                Start = int.TryParse(form["start"].FirstOrDefault(), out int s) ? s : 0,
-                Length = int.TryParse(form["length"].FirstOrDefault(), out int l) ? l : 10,
-                SearchValue = form["search[value]"].FirstOrDefault(),
-                SortDirection = form["order[0][dir]"].FirstOrDefault() ?? "desc"
-            };
-            int sortColumnIndex = int.TryParse(form["order[0][column]"].FirstOrDefault(), out int colIdx) ? colIdx : 0;
-            tableParams.SortColumnName = form[$"columns[{sortColumnIndex}][data]"].FirstOrDefault();
+            var tableParams = DataTableForm.Read(Request.Form);
             
             request.Draw = tableParams.Draw;
             request.Start = tableParams.Start;

@@ -23,14 +23,7 @@ public sealed class PhieuChiController(IPhieuChiService phieuChi, IPhongTroServi
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DuLieu([FromForm] PhieuChiLocReq loc, CancellationToken ct)
     {
-        var form = Request.Form;
-        var request = new DataTableRequest
-        {
-            Draw = int.TryParse(form["draw"], out var draw) ? draw : 1,
-            Start = int.TryParse(form["start"], out var start) ? start : 0,
-            Length = int.TryParse(form["length"], out var length) ? length : 10,
-            SearchValue = form["search[value]"]
-        };
+        var request = DataTableForm.Read(Request.Form);
         var result = await phieuChi.GetDanhSachAsync(CurrentActorId, request, loc, ct);
         return result.Success ? Ok(result.Data) : this.ToErrorResult(result);
     }

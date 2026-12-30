@@ -433,11 +433,23 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
             var total = await rows.CountAsync(ct);
 
-            rows = query.DaXuLy
-                ? rows.OrderByDescending(x => x.Proof.NgayDoiChieu).ThenByDescending(x => x.Proof.MinhChungThanhToanHoaDonId)
-                : rows.OrderBy(x => x.Proof.NgayTao).ThenBy(x => x.Proof.MinhChungThanhToanHoaDonId);
+            var direction = query.SortDirection;
+            var ordered = query.SortColumnName switch
+            {
+                "maYeuCau" => rows.OrderByDirection(x => x.Proof.YeuCauThanhToanHoaDon.MaYeuCau, direction),
+                "tenPhong" => rows.OrderByDirection(x => x.Proof.YeuCauThanhToanHoaDon.HoaDon.HopDong.PhongTro.SoPhong, direction),
+                "tenKhachThue" => rows.OrderByDirection(x => x.Proof.YeuCauThanhToanHoaDon.HoaDon.HopDong.NguoiThue.HoVaTen, direction),
+                "soTienLuot" => rows.OrderByDirection(x => x.Proof.YeuCauThanhToanHoaDon.SoTien, direction),
+                "maGiaoDichKhaiBao" => rows.OrderByDirection(x => x.Proof.MaGiaoDichNganHang, direction),
+                "ngayChuyenKhaiBaoUtc" => rows.OrderByDirection(x => x.Proof.NgayChuyenKhaiBao, direction),
+                "trangThai" => rows.OrderByDirection(x => x.Proof.TrangThaiDoiChieu, direction),
+                _ => query.DaXuLy
+                    ? rows.OrderByDescending(x => x.Proof.NgayDoiChieu)
+                    : rows.OrderBy(x => x.Proof.NgayTao)
+            };
 
-            var page = await rows
+            var page = await ordered.ThenByDirection(x => x.Proof.MinhChungThanhToanHoaDonId,
+                    direction ?? (query.DaXuLy ? "desc" : "asc"))
                 .Skip(query.Start)
                 .Take(query.Length)
                 .Select(x => new ReviewQueueRowSnapshot

@@ -3,6 +3,8 @@
             var tableDichVu = $('#dichVuTable').DataTable({
                 "language": { "url": window.dataTablesViUrl },
                 "serverSide": true,
+                "orderMulti": false,
+                "order": [],
                 "processing": true,
                 "ajax": {
                     "url": "/DichVu/GetList",
@@ -130,6 +132,8 @@
             var tableBangGia = $('#bangGiaTable').DataTable({
                 "language": { "url": window.dataTablesViUrl },
                 "serverSide": true,
+                "orderMulti": false,
+                "order": [],
                 "processing": true,
                 "ajax": {
                     "url": "/DichVuChiNhanh/GetList",
@@ -140,11 +144,11 @@
                 },
                 "columns": [
                     { "data": null, "className": "text-center", "orderable": false, "render": (d,t,r,m) => m.row + m.settings._iDisplayStart + 1 },
-                    { "data": "tenChiNhanh", "orderable": false, "render": $.fn.dataTable.render.text() },
-                    { "data": "tenDichVu", "orderable": false, "render": $.fn.dataTable.render.text() },
-                    { "data": "giaDichVu", "orderable": false, "className": "text-end num-tabular", "render": function(d) { return formatVND(d); } },
+                    { "data": "tenChiNhanh", "render": $.fn.dataTable.render.text() },
+                    { "data": "tenDichVu", "render": $.fn.dataTable.render.text() },
+                    { "data": "giaDichVu", "className": "text-end num-tabular", "render": function(d) { return formatVND(d); } },
                     {
-                        "data": "macDinh", "orderable": false, "className": "text-center",
+                        "data": "macDinh", "className": "text-center",
                         "render": function(data) {
                             return data
                                 ? `<span class="badge-service-required"><i class="ti ti-lock"></i> Bắt buộc</span>`

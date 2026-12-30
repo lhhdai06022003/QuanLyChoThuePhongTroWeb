@@ -100,9 +100,20 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
             int totalRecords = await query.CountAsync(ct);
 
-            query = query.OrderByDescending(h => h.HoaDonId);
+            var direction = request.SortDirection;
+            var ordered = request.SortColumnName switch
+            {
+                "tenPhong" => query.OrderByDirection(x => x.HopDong.PhongTro.SoPhong, direction),
+                "tenNguoiThue" => query.OrderByDirection(x => x.HopDong.NguoiThue.HoVaTen, direction),
+                "tongTien" => query.OrderByDirection(x => x.TongTien, direction),
+                "trangThaiPhatHanhValue" => query.OrderByDirection(x => x.TrangThaiPhatHanh, direction),
+                "trangThaiHoaDonValue" => query.OrderByDirection(x => x.TrangThaiHoaDon, direction),
+                "thang" => query.OrderByDirection(x => x.Nam, direction)
+                    .ThenByDirection(x => x.Thang, direction),
+                _ => query.OrderByDescending(x => x.HoaDonId)
+            };
 
-            var rawData = await query
+            var rawData = await ordered.ThenByDescending(x => x.HoaDonId)
                 .Skip(request.Start)
                 .Take(request.Length)
                 .Select(h => new

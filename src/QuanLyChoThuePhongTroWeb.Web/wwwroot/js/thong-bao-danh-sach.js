@@ -2,6 +2,7 @@
             var table = $('#thongBaoTable').DataTable({
                 processing: true,
                 serverSide: true,
+                orderMulti: false,
                 ajax: {
                     url: '/api/ThongBao/DataTable',
                     type: 'POST',

@@ -1,0 +1,34 @@
+.modal .flatpickr-wrapper {
+    display: block;
+    width: 100%;
+}
+
+.modal .flatpickr-wrapper .flatpickr-calendar.static {
+    top: calc(100% + .25rem);
+}
+
+.flatpickr-calendar .date-picker-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .375rem .625rem;
+    border-top: 1px solid var(--tblr-border-color, #e6e7e9);
+}
+
+.flatpickr-calendar .date-picker-actions button {
+    border: 0;
+    background: inherit;
+    color: var(--tblr-primary, #066fd1);
+    font: inherit;
+    padding: .25rem;
+    cursor: pointer;
+}
+
+.flatpickr-calendar .date-picker-actions button:focus-visible {
+    outline: 2px solid currentColor;
+}
+
+.flatpickr-calendar .date-picker-actions button:disabled {
+    opacity: .5;
+    cursor: default;
+}

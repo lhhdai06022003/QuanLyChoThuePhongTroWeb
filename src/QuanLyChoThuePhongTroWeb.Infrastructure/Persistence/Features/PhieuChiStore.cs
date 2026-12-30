@@ -59,7 +59,20 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
                 query = query.Where(x => x.MaPhieu.ToLower().Contains(search) || x.NoiDung.ToLower().Contains(search));
 
             var count = await query.CountAsync(ct);
-            var rows = await query.OrderByDescending(x => x.NgayChi).ThenByDescending(x => x.PhieuChiId)
+            var direction = request.SortDirection;
+        var ordered = request.SortColumnName switch
+        {
+            "maPhieu" => query.OrderByDirection(x => x.MaPhieu, direction),
+            "ngayChiUtc" => query.OrderByDirection(x => x.NgayChi, direction),
+            "tenChiNhanh" => query.OrderByDirection(x => x.ChiNhanh.TenChiNhanh, direction),
+            "danhMucText" => query.OrderByDirection(x => x.DanhMuc, direction),
+            "noiDung" => query.OrderByDirection(x => x.NoiDung, direction),
+            "soTien" => query.OrderByDirection(x => x.SoTien, direction),
+            "hinhThucChiText" => query.OrderByDirection(x => x.HinhThucChi, direction),
+            "nguoiTao" => query.OrderByDirection(x => x.NguoiTao.TenDangNhap, direction),
+            _ => query.OrderByDescending(x => x.NgayChi)
+        };
+        var rows = await ordered.ThenByDescending(x => x.PhieuChiId)
                 .Skip(Math.Max(0, request.Start))
                 .Take(request.Length > 0 ? Math.Min(request.Length, 500) : 20)
                 .Select(x => new PhieuChiRowDto

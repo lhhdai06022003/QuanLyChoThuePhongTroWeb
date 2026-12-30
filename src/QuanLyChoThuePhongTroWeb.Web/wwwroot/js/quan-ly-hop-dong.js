@@ -132,12 +132,12 @@
             let filterPicker = flatpickr("#filterDateRange", {
                 mode: "range",
                 dateFormat: "d/m/Y",
-                locale: "vn"
+                locale: "vn", disableMobile: true
             });
 
             // === KHỞI TẠO FLATPICKR CHO MODAL (Chọn ngày đơn) ===
-            window.batDauPicker = flatpickr("#ThoiDiemBatDau", { dateFormat: "d/m/Y", locale: "vn" });
-            window.ketThucPicker = flatpickr("#ThoiDiemKetThuc", { dateFormat: "d/m/Y", locale: "vn" });
+            window.batDauPicker = flatpickr("#ThoiDiemBatDau", { dateFormat: "d/m/Y", locale: "vn", disableMobile: true });
+            window.ketThucPicker = flatpickr("#ThoiDiemKetThuc", { dateFormat: "d/m/Y", locale: "vn", disableMobile: true });
 
             // Tạo hợp đồng mới: đổi ngày bắt đầu sau khi đã chọn phòng thì ngày tính dịch vụ phải chạy theo.
             $('#ThoiDiemBatDau').on('change', function () {
@@ -237,6 +237,10 @@
             if (urlParams.has('chiNhanhId')) {
                 $('#filterChiNhanh').val(urlParams.get('chiNhanhId'));
             }
+            const urlTrangThai = urlParams.get('trangThai');
+            if (['0', '1', '2', '3'].includes(urlTrangThai)) {
+                $('#filterTrangThai').val(urlTrangThai);
+            }
             const urlBoLoc = urlParams.get('boLoc');
             if (urlBoLoc && $('#filterBoLoc option').filter(function () { return this.value === urlBoLoc; }).length > 0) {
                 $('#filterBoLoc').val(urlBoLoc);
@@ -248,6 +252,7 @@
                 "responsive": true,
                 "autoWidth": false,
                 "serverSide": true,
+                "orderMulti": false,
                 "processing": true,
                 "ajax": {
                     "url": "/HopDong/DanhSachHopDongSideAsync",
@@ -278,7 +283,7 @@
                     },
                     { "data": "maHopDong", "name": "maHopDong", "className": "fw-bold text-primary align-middle", "render": $.fn.dataTable.render.text() },
                     { "data": "soPhong", "name": "SoPhong", "orderable": true, "className": "align-middle", "render": $.fn.dataTable.render.text() },
-                    { "data": "tenNguoiThue", "orderable": false, "className": "align-middle", "render": $.fn.dataTable.render.text() },
+                    { "data": "tenNguoiThue", "className": "align-middle", "render": $.fn.dataTable.render.text() },
                     {
                         "data": "thoiDiemBatDau",
                         "name": "thoiDiemBatDau",
@@ -305,7 +310,6 @@
                     },
                     {
                         "data": "trangThaiHopDong",
-                        "orderable": false,
                         "className": "text-center align-middle",
                         "render": function (data, type, row) {
                             // Hợp đồng gia hạn sớm: đang hoạt động nhưng ngày bắt đầu (giờ VN, chuỗi yyyy-MM-dd...) sau hôm nay.
@@ -481,7 +485,7 @@
                 }
             });
 
-            let memberNgayVaoPicker = flatpickr("#addMember_NgayVao", { dateFormat: "d/m/Y", locale: "vn", defaultDate: new Date() });
+            let memberNgayVaoPicker = flatpickr("#addMember_NgayVao", { dateFormat: "d/m/Y", locale: "vn", disableMobile: true, defaultDate: new Date() });
 
             // Khi chọn một khách thuê có sẵn từ danh sách tìm kiếm
             $('#addMember_SearchNguoiThue').on('select2:select', function (e) {

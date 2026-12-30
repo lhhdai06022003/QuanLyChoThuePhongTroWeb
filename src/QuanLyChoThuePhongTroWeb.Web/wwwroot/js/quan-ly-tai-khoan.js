@@ -78,9 +78,7 @@
                         "className": "text-center align-middle",
                         "orderable": false,
                         "searchable": false,
-                        "render": function (data, type, row, meta) {
-                            return meta.row + meta.settings._iDisplayStart + 1;
-                        }
+                        "defaultContent": ""
                     },
                     {
                         "data": "tenDangNhap",
@@ -109,11 +107,15 @@
                     },
                     {
                         "data": "ngayTao",
-                        "render": function(data) { return formatDateTime(data); }
+                        "render": function(data, type) {
+                            return type === 'sort' || type === 'type' ? (Date.parse(data) || 0) : formatDateTime(data);
+                        }
                     },
                     {
                         "data": "lanDangNhapCuoi",
-                        "render": function(data) { return formatDateTime(data); }
+                        "render": function(data, type) {
+                            return type === 'sort' || type === 'type' ? (Date.parse(data) || 0) : formatDateTime(data);
+                        }
                     },
                     {
                         "data": "nguoiDungId",
@@ -149,6 +151,7 @@
                         }
                     }
                 ],
+                "drawCallback": danhSoDongDataTable,
                 "order": []
             });
 

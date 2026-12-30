@@ -130,8 +130,16 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
             int recordsFiltered = await query.CountAsync(cancellationToken);
 
-            var data = await query
-                .OrderByDescending(x => x.CreatedAt)
+            var direction = request.SortDirection;
+            var ordered = request.SortColumnName switch
+            {
+                "isRead" => query.OrderByDirection(x => x.IsRead, direction),
+                "tieuDe" => query.OrderByDirection(x => x.TieuDe, direction),
+                "noiDung" => query.OrderByDirection(x => x.NoiDung, direction),
+                "createdAt" => query.OrderByDirection(x => x.CreatedAt, direction),
+                _ => query.OrderByDescending(x => x.CreatedAt)
+            };
+            var data = await ordered.ThenByDescending(x => x.Id)
                 .Skip(request.Start)
                 .Take(request.Length)
                 .ToListAsync(cancellationToken);

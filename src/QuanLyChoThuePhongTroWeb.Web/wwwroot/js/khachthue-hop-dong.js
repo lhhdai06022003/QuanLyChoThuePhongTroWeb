@@ -13,18 +13,19 @@
                                    '<div class="text-muted">' + escapeHtml(row.tenChiNhanh) + '</div>';
                         }
                     },
-                    { "data": "thoiDiemBatDau", "render": $.fn.dataTable.render.text() },
-                    { "data": "thoiDiemKetThuc", "render": $.fn.dataTable.render.text() },
+                    { "data": "thoiDiemBatDau", "render": renderNgayVietNam },
+                    { "data": "thoiDiemKetThuc", "render": renderNgayVietNam },
                     { 
                         "data": "tienThuePhong",
                         "className": "text-end num-tabular",
-                        "render": function (data) {
-                            return formatVND(data);
+                        "render": function (data, type) {
+                            return type === 'sort' || type === 'type' ? data : formatVND(data);
                         }
                     },
                     { 
                         "data": "trangThaiHopDong",
                         "render": function (data, type, row) {
+                            if (type === 'sort' || type === 'type') return data;
                             if (data === 1 && row && row.chuaHieuLuc) {
                                 return '<span class="badge bg-info-lt">Chưa hiệu lực</span><div class="small text-secondary mt-1">Từ ' + escapeHtml(row.thoiDiemBatDau) + '</div>';
                             }

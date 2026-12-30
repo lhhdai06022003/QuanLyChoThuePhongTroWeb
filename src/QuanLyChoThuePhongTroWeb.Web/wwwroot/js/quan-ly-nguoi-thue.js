@@ -21,9 +21,7 @@
                         "className": "text-center align-middle",
                         "orderable": false, 
                         "searchable": false, 
-                        "render": function (data, type, row, meta) {
-                            return meta.row + meta.settings._iDisplayStart + 1;
-                        }
+                        "defaultContent": ""
                     },
                     {
                         "data": "hoVaTen",
@@ -42,8 +40,9 @@
                     { "data": "cccd", "render": $.fn.dataTable.render.text() },
                     {
                         "data": "ngaySinh",
-                        "render": function(data) {
-                            if(!data) return "";
+                        "render": function(data, type) {
+                            if (type === 'sort' || type === 'type') return data || '';
+                            if (!data) return "";
                             return String(data).slice(0, 10).split('-').reverse().join('/');
                         }
                     },
@@ -69,6 +68,7 @@
                         }
                     }
                 ],
+                "drawCallback": danhSoDongDataTable,
                 "order": []
             });
 
@@ -174,8 +174,8 @@
                             $('#Email').val(res.email);
                             $('#SoDienThoai').val(res.soDienThoai);
                             $('#CCCD').val(res.cccd);
-                            $('#NgaySinh').val(formatDateForInput(res.ngaySinh));
-                            $('#NgayCapCCCD').val(formatDateForInput(res.ngayCapCCCD));
+                            window.TroDatePicker.setValue(document.getElementById('NgaySinh'), formatDateForInput(res.ngaySinh));
+                            window.TroDatePicker.setValue(document.getElementById('NgayCapCCCD'), formatDateForInput(res.ngayCapCCCD));
                             $('#NoiCapCCCD').val(res.noiCapCCCD);
                             $('#QueQuan').val(res.queQuan);
                             $('#GhiChu').val(res.ghiChu);
@@ -231,7 +231,10 @@
             // Reset form khi mở Modal Thêm Mới
             $('#btnOpenAddModal').on('click', function () {
                 currentNguoiThueId = 0;
-                $('#frmNguoiThue')[0].reset(); 
+                const form = document.getElementById('frmNguoiThue');
+                form.reset();
+                window.TroDatePicker.setValue(document.getElementById('NgaySinh'), '');
+                window.TroDatePicker.setValue(document.getElementById('NgayCapCCCD'), '');
                 $('#modalTitle').text('Thêm Người Thuê Mới');
                 $('#btnSaveData').html('<i class="ti ti-plus me-1"></i> Thêm dữ liệu');
                 $('#nguoiThueModal').modal('show');

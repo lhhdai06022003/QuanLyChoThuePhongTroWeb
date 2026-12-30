@@ -51,6 +51,7 @@
             altInput: true,
             altFormat: 'd/m/Y',
             locale: 'vn',
+            disableMobile: true,
             onChange: function (selectedDates) {
                 $('#khoangNgay .btn-group .btn').removeClass('active');
                 if (selectedDates.length === 2 || selectedDates.length === 0) {
@@ -158,6 +159,8 @@
             language: { url: window.dataTablesViUrl },
             autoWidth: false,
             serverSide: true,
+            orderMulti: false,
+            order: [[6, 'desc']],
             processing: true,
             ajax: {
                 url: cfg.urlGetList,
@@ -177,11 +180,11 @@
                 },
                 {
                     // Hai mã dài xếp hai dòng trong một ô, không cho xuống dòng giữa mã.
-                    data: null, className: 'align-middle text-nowrap',
+                    data: 'maGiaoDich', className: 'align-middle text-nowrap',
                     render: function (d, t, r) { return '<div class="fw-bold">' + esc(r.maGiaoDich) + '</div><div class="small text-info">' + esc(r.maHoaDon) + '</div>'; }
                 },
                 {
-                    data: null, className: 'align-middle text-nowrap',
+                    data: 'tenPhong', className: 'align-middle text-nowrap',
                     render: function (d, t, r) { return '<div class="fw-bold text-primary">' + esc(r.tenPhong) + '</div><div class="small text-muted">' + esc(r.tenChiNhanh) + '</div>'; }
                 },
                 { data: 'tenNguoiThue', className: 'align-middle text-nowrap', render: $.fn.dataTable.render.text() },
@@ -197,7 +200,6 @@
                 {
                     data: 'phuongThucThanhToan',
                     className: 'text-center align-middle',
-                    orderable: false,
                     render: function (d) {
                         if (d === 1) {
                             return '<span class="badge bg-success-lt px-2 py-1"><i class="ti ti-building-bank me-1"></i> Chuyển khoản</span>';
@@ -246,7 +248,7 @@
 
         $('#btnXoaKy').on('click', function () {
             if (!layKy()) return;
-            $('#filterKy').val('');
+            window.TroDatePicker.setValue(document.getElementById('filterKy'), '');
             capNhatTrangThaiKy();
             table.ajax.reload();
             loadStats();

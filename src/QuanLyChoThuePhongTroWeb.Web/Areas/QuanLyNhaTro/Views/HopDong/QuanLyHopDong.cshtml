@@ -52,7 +52,7 @@
                     <label for="filterTrangThai" class="form-label mb-1">Trạng thái</label>
                     <select id="filterTrangThai" class="form-select form-select-sm">
                         <option value="0">Tất cả</option>
-                        <option value="1">Đang hoạt động</option>
+                        <option value="1" selected>Đang hoạt động</option>
                         <option value="2">Đã kết thúc</option>
                         <option value="3">Đã hủy</option>
                     </select>
@@ -264,7 +264,6 @@
 </div>
 
 @section ThuVienScripts {
-    <partial name="_FlatpickrJs" />
     <partial name="_Select2Js" />
 }
 
@@ -286,7 +285,6 @@
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/lib/flatpickr/4.6.13/flatpickr.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/flatpickr/4.6.13/themes/material_blue.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/lib/select2/4.0.13/css/select2.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/hopdong.css" asp-append-version="true" />

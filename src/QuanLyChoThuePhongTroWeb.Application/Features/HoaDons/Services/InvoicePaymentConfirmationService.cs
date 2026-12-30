@@ -69,6 +69,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Services
                 DaXuLy = filter.DaXuLy,
                 ChiChoAdmin = filter.ChiChoAdmin,
                 SearchValue = request.SearchValue,
+                SortColumnName = request.SortColumnName,
+                SortDirection = request.SortDirection,
                 Start = Math.Max(0, request.Start),
                 Length = request.Length is > 0 and <= 100 ? request.Length : 25
             }, ct);

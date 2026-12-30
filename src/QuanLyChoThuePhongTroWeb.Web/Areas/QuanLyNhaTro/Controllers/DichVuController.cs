@@ -28,17 +28,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
         [HttpPost("/DichVu/GetList")]
         public async Task<IActionResult> GetListDichVu()
         {
-            var form = Request.Form;
-            var request = new DataTableRequest
-            {
-                Draw = int.TryParse(form["draw"].FirstOrDefault(), out int d) ? d : 1,
-                Start = int.TryParse(form["start"].FirstOrDefault(), out int s) ? s : 0,
-                Length = int.TryParse(form["length"].FirstOrDefault(), out int l) ? l : 10,
-                SearchValue = form["search[value]"].FirstOrDefault(),
-                SortDirection = form["order[0][dir]"].FirstOrDefault() ?? "desc"
-            };
-            int sortColumnIndex = int.TryParse(form["order[0][column]"].FirstOrDefault(), out int colIdx) ? colIdx : 0;
-            request.SortColumnName = form[$"columns[{sortColumnIndex}][data]"].FirstOrDefault();
+            var request = DataTableForm.Read(Request.Form);
 
             var data = await _dichVuService.GetDanhSachDichVuAsync(request);
             return Ok(data);
@@ -84,14 +74,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             // Đảm bảo có giá trị mặc định nếu JS chưa truyền lên kịp
             int validChiNhanhId = chiNhanhId ?? 0;
 
-            var form = Request.Form;
-            var request = new DataTableRequest
-            {
-                Draw = int.TryParse(form["draw"].FirstOrDefault(), out int d) ? d : 1,
-                Start = int.TryParse(form["start"].FirstOrDefault(), out int s) ? s : 0,
-                Length = int.TryParse(form["length"].FirstOrDefault(), out int l) ? l : 10,
-                SearchValue = form["search[value]"].FirstOrDefault()
-            };
+            var request = DataTableForm.Read(Request.Form);
 
             var data = await _dichVuService.GetDanhSachDichVuChiNhanhAsync(CurrentActorId, request, validChiNhanhId);
             return Ok(data);

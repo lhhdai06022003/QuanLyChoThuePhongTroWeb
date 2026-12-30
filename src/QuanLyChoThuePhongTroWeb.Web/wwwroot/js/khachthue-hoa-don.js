@@ -18,19 +18,24 @@
                     {
                         "data": null,
                         "render": function (data, type, row) {
+                            if (type === 'sort' || type === 'type') return row.nam * 100 + row.thang;
                             return "Tháng " + row.thang + " / " + row.nam;
                         }
                     },
                     {
                         "data": "tongTien",
                         "className": "text-end num-tabular",
-                        "render": function (data) {
+                        "render": function (data, type) {
+                            if (type === 'sort' || type === 'type') return data;
                             return '<span class="fw-bold text-danger">' + formatVND(data) + '</span>';
                         }
                     },
                     {
                         "data": null,
                         "render": function (data, type, row) {
+                            if (type === 'sort' || type === 'type') {
+                                return row.trangThaiPhatHanh === 4 ? 3 : row.trangThaiHoaDon;
+                            }
                             if (row.trangThaiPhatHanh === 4) {
                                 return '<span class="badge bg-secondary-lt">Đã hủy</span>';
                             }
@@ -45,9 +50,7 @@
                     },
                     {
                         "data": "ngayTao",
-                        "render": function(data) {
-                            return escapeHtml(data);
-                        }
+                        "render": renderNgayVietNam
                     },
                     {
                         "data": "hoaDonId",

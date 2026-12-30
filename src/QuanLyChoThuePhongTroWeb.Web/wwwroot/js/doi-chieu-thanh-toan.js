@@ -47,8 +47,9 @@
                 "<'card-footer py-2'<'row g-2 align-items-center'<'col-sm-6'i><'col-sm-6 d-flex justify-content-sm-end justify-content-center'p>>>",
             language: { url: window.dataTablesViUrl },
             serverSide: true,
+            orderMulti: false,
             processing: true,
-            ordering: false,
+            order: [],
             pageLength: 25,
             autoWidth: false,
             ajax: {
@@ -64,13 +65,13 @@
             columns: [
                 {
                     // Mã lượt và mã hóa đơn cùng một ô, hai dòng, để hai mã dài không đè lên nhau.
-                    data: null, className: 'text-nowrap', render: function (row) {
+                    data: 'maYeuCau', className: 'text-nowrap', render: function (data, type, row) {
                         return '<div class="fw-medium">' + esc(row.maYeuCau) + '</div>' +
                             '<div class="text-secondary small">' + esc(row.maHoaDon) + '</div>';
                     }
                 },
                 {
-                    data: null, className: 'text-nowrap', render: function (row) {
+                    data: 'tenPhong', className: 'text-nowrap', render: function (data, type, row) {
                         return esc(row.tenPhong) + '<div class="text-secondary small">' + esc(row.tenChiNhanh) + '</div>';
                     }
                 },
@@ -78,18 +79,18 @@
                 { data: 'soTienLuot', className: 'text-end hd-num', render: vnd },
                 { data: 'maGiaoDichKhaiBao', render: function (d) { return d ? '<code>' + esc(d) + '</code>' : '<span class="text-secondary">—</span>'; } },
                 {
-                    data: null, className: 'hd-num', render: function (row) {
+                    data: 'ngayChuyenKhaiBaoUtc', className: 'hd-num', render: function (data, type, row) {
                         return '<div>Chuyển: ' + esc(dt(row.ngayChuyenKhaiBaoUtc)) + '</div>' +
                             '<div class="text-secondary small">Nộp: ' + esc(dt(row.ngayNopUtc)) + '</div>';
                     }
                 },
                 {
-                    data: null, render: function (row) {
+                    data: 'trangThai', render: function (data, type, row) {
                         return proofBadge(row.trangThai) + (row.choAdmin ? ' <span class="badge bg-orange-lt">Chờ Admin</span>' : '');
                     }
                 },
                 {
-                    data: 'minhChungId', className: 'text-end', render: function (id) {
+                    data: 'minhChungId', orderable: false, className: 'text-end', render: function (id) {
                         return '<button type="button" class="btn btn-sm btn-primary dc-open" data-id="' + id + '"><i class="ti ti-eye me-1"></i>' +
                             (daXuLy ? 'Xem' : 'Đối chiếu') + '</button>';
                     }
@@ -243,7 +244,7 @@
             '  <div class="form-hint" id="dcPreview">Nhập số tiền thực nhận để xem kết quả ghi nhận.</div></div>' +
             ' <div class="row g-2">' +
             '  <div class="col-6"><label class="form-label">Mã giao dịch</label><input type="text" class="form-control" name="ma" maxlength="100" value="' + esc(proof.maGiaoDichNganHang || '') + '"></div>' +
-            '  <div class="col-6"><label class="form-label required">Ngày giao dịch</label><input type="datetime-local" class="form-control" name="ngay" value="' + esc(ngay) + '" required></div>' +
+            '  <div class="col-6"><label class="form-label required">Ngày giao dịch</label><input type="datetime-local" class="form-control" name="ngay" aria-label="Ngày giao dịch" value="' + esc(ngay) + '" required></div>' +
             ' </div>' +
             ' <div class="mt-2"><label class="form-label" id="dcGhiChuLabel">Ghi chú</label><textarea class="form-control" name="ghiChu" rows="2" maxlength="500"></textarea></div>' +
             ' <div class="d-flex gap-2 mt-3">' +

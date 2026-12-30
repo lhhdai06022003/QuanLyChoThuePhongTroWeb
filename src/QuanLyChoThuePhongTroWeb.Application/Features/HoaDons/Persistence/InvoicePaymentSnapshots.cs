@@ -147,6 +147,8 @@ namespace QuanLyChoThuePhongTroWeb.Application.Features.HoaDons.Persistence
         public bool DaXuLy { get; init; }
         public bool ChiChoAdmin { get; init; }
         public string? SearchValue { get; init; }
+        public string? SortColumnName { get; init; }
+        public string? SortDirection { get; init; }
         public int Start { get; init; }
         public int Length { get; init; }
     }

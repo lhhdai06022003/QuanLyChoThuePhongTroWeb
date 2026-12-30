@@ -43,7 +43,7 @@
                             @foreach (var item in Model)
                             {
                                 <tr data-suco-id="@item.Id">
-                                    <td>@VietnamTime.Format(item.NgayGui, "dd/MM/yyyy HH:mm")</td>
+                                    <td data-order="@item.NgayGui.Ticks">@VietnamTime.Format(item.NgayGui, "dd/MM/yyyy HH:mm")</td>
                                     <td>@item.PhongTro.SoPhong</td>
                                     <td>
                                         <strong>@item.TieuDe</strong>
@@ -81,7 +81,7 @@
                                             }
                                         }
                                     </td>
-                                    <td>
+                                    <td data-order="@(item.NgayXuLy?.Ticks ?? 0)">
                                         @(item.NgayXuLy.HasValue ? VietnamTime.Format(item.NgayXuLy.Value, "dd/MM/yyyy HH:mm") : "-")
                                     </td>
                                 </tr>

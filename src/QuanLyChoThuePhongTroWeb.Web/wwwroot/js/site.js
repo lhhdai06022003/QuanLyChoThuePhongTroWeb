@@ -208,6 +208,44 @@
 
     // Bảng DataTables vẽ lại sau mỗi lần đổi trang/lọc/sắp xếp: gán lại theo cột đang hiển thị.
     if ($ && $.fn && $.fn.dataTable) {
+        // Trên điện thoại tiêu đề cột bị ẩn khi bảng chuyển thành thẻ.
+        $(document).on('init.dt', function (e, settings) {
+            var table = e.target;
+            if (!table.classList.contains('ts-bang-the')) { return; }
+
+            var api = new $.fn.dataTable.Api(settings);
+            var select = $('<select>', { class: 'form-select form-select-sm', 'aria-label': 'Sắp xếp bảng' });
+            select.append($('<option>', { value: '', text: 'Thứ tự mặc định' }));
+            api.columns(':visible').every(function () {
+                var header = this.header();
+                if (header.classList.contains('sorting_disabled')) { return; }
+                var index = this.index();
+                var label = nhan(header);
+                if (!label) { return; }
+                select.append($('<option>', { value: index + ':asc', text: label + ' (tăng dần)' }));
+                select.append($('<option>', { value: index + ':desc', text: label + ' (giảm dần)' }));
+            });
+            if (select[0].options.length === 1) { return; }
+
+            var defaultOrder = api.order().map(function (column) { return column.slice(); });
+            var control = $('<label>', { class: 'd-md-none px-3 pt-2 pb-1 d-block' });
+            control.append($('<span>', { class: 'form-label mb-1', text: 'Sắp xếp' }), select);
+            $(api.table().container()).prepend(control);
+
+            select.on('change', function () {
+                var value = this.value.split(':');
+                api.order(this.value ? [[Number(value[0]), value[1]]] : defaultOrder).draw();
+            });
+            function capNhatThuTu() {
+                var order = api.order();
+                select.val(order.length ? order[0].join(':') : '');
+                if (select.val() === null) { select.val(''); }
+            }
+            api.on('order.dt', capNhatThuTu);
+            api.on('destroy.dt', function () { control.remove(); });
+            capNhatThuTu();
+        });
+
         $(document).on('draw.dt', function (e, settings) {
             var table = e.target;
             if (!table || !table.classList || !table.classList.contains('ts-bang-the')) { return; }
@@ -234,6 +272,21 @@
     };
 
     var tienVnd = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+    // Các API trả ngày đã định dạng dd/MM/yyyy hoặc dd/MM/yyyy HH:mm.
+    window.renderNgayVietNam = function (value, type) {
+        if (type !== 'sort' && type !== 'type') { return window.escapeHtml(value); }
+        var parts = /^(\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))?$/.exec(value || '');
+        return parts ? Number(parts[3] + parts[2] + parts[1] + (parts[4] || '00') + (parts[5] || '00')) : 0;
+    };
+
+    window.danhSoDongDataTable = function () {
+        var api = this.api();
+        var start = api.page.info().start;
+        api.column(0, { page: 'current' }).nodes().each(function (cell, index) {
+            cell.textContent = start + index + 1;
+        });
+    };
 
     // Tiền VNĐ dạng "1.000.000 ₫"; null và undefined coi là 0.
     window.formatVND = function (n) {

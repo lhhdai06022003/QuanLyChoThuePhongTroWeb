@@ -70,7 +70,7 @@
                             @foreach (var item in Model)
                             {
                                 <tr data-suco-id="@item.Id">
-                                    <td>@VietnamTime.Format(item.NgayGui, "dd/MM/yyyy HH:mm")</td>
+                                    <td data-order="@item.NgayGui.Ticks">@VietnamTime.Format(item.NgayGui, "dd/MM/yyyy HH:mm")</td>
                                     <td>
                                         <strong>@item.PhongTro.SoPhong</strong><br />
                                         <small class="text-muted">@item.PhongTro.ChiNhanh.TenChiNhanh</small>
@@ -111,7 +111,7 @@
                                             <span class="badge bg-red-lt">Đã hủy/Từ chối</span>
                                         }
                                     </td>
-                                    <td class="text-end num-tabular">
+                                    <td class="text-end num-tabular" data-order="@item.ChiPhiSuaChua.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                                         @if (item.ChiPhiSuaChua > 0)
                                         {
                                             <strong class="text-danger">@VndFormat.Money(item.ChiPhiSuaChua)</strong>

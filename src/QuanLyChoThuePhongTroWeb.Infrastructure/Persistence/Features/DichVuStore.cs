@@ -34,17 +34,13 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             int totalRecords = await query.CountAsync(cancellationToken);
             int filteredRecords = totalRecords;
 
-            if (!string.IsNullOrEmpty(request.SortColumnName))
+            var ordered = request.SortColumnName switch
             {
-                if (request.SortColumnName == "tenDichVu")
-                    query = request.SortDirection == "asc" ? query.OrderBy(x => x.TenDichVu) : query.OrderByDescending(x => x.TenDichVu);
-                else
-                    query = query.OrderByDescending(x => x.DichVuId);
-            }
-            else
-            {
-                query = query.OrderByDescending(x => x.DichVuId);
-            }
+                "tenDichVu" => query.OrderByDirection(x => x.TenDichVu, request.SortDirection),
+                "donVi" => query.OrderByDirection(x => x.DonVi, request.SortDirection),
+                _ => query.OrderByDescending(x => x.DichVuId)
+            };
+            query = ordered.ThenByDescending(x => x.DichVuId);
 
             var data = await query
                 .Select(x => new DichVuRes
@@ -120,7 +116,16 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
             int totalRecords = await query.CountAsync(cancellationToken);
             int filteredRecords = totalRecords;
 
-            query = query.OrderByDescending(x => x.DichVuChiNhanhId);
+            var direction = request.SortDirection;
+            var ordered = request.SortColumnName switch
+            {
+                "tenChiNhanh" => query.OrderByDirection(x => x.ChiNhanh.TenChiNhanh, direction),
+                "tenDichVu" => query.OrderByDirection(x => x.DichVu.TenDichVu, direction),
+                "giaDichVu" => query.OrderByDirection(x => x.GiaDichVu, direction),
+                "macDinh" => query.OrderByDirection(x => x.MacDinh, direction),
+                _ => query.OrderByDescending(x => x.DichVuChiNhanhId)
+            };
+            query = ordered.ThenByDescending(x => x.DichVuChiNhanhId);
 
             var data = await query
                 .Select(x => new DichVuChiNhanhRes

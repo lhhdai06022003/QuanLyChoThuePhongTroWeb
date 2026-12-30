@@ -123,14 +123,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
                 return Unauthorized(new { Message = "Người dùng chưa đăng nhập hoặc phiên làm việc đã hết hạn." });
             }
 
-            var form = Request.Form;
-            var request = new DataTableRequest
-            {
-                Draw = int.TryParse(form["draw"].FirstOrDefault(), out int d) ? d : 1,
-                Start = int.TryParse(form["start"].FirstOrDefault(), out int s) ? s : 0,
-                Length = int.TryParse(form["length"].FirstOrDefault(), out int l) ? l : 10,
-                SearchValue = form["search[value]"].FirstOrDefault()
-            };
+            var request = DataTableForm.Read(Request.Form);
 
             var (tuNgay, denNgay) = TachKhoangNgay(dateRange);
 

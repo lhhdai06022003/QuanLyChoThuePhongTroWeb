@@ -495,12 +495,12 @@
                 "ajax": { "url": "/PhongTros/DanhSachPhongTro", "type": "GET", "datatype": "json" },
                 "columns": [
                     { "data": null, "className": "text-center align-middle", "orderable": false, "searchable": false,
-                        "render": (d,t,r,m) => m.row + m.settings._iDisplayStart + 1 },
+                        "defaultContent": "" },
                     { "data": "tenChiNhanh", "className": "align-middle", "render": $.fn.dataTable.render.text() },
                     { "data": "soPhong", "className": "align-middle", "render": d => `<span class="fw-bold">${escapeHtml(d)}</span>` },
                     { "data": "tangLau", "className": "text-center align-middle" },
-                    { "data": "giaThue", "className": "text-end align-middle num-tabular", "render": d => formatVND(d) },
-                    { "data": "dienTich", "className": "text-center align-middle", "render": d => d + " m²" },
+                    { "data": "giaThue", "className": "text-end align-middle num-tabular", "render": (d, type) => type === 'sort' || type === 'type' ? d : formatVND(d) },
+                    { "data": "dienTich", "className": "text-center align-middle", "render": (d, type) => type === 'sort' || type === 'type' ? d : d + " m²" },
                     { "data": "trangThai", "className": "text-center align-middle",
                         "render": d => d === 0 ? '<span class="badge bg-success-lt"><i class="ti ti-door-enter me-1"></i>Trống</span>'
                                      : d === 1 ? '<span class="badge room-nhan-thue"><i class="ti ti-user-check me-1"></i>Đã thuê</span>'
@@ -513,7 +513,8 @@
                             </div>
                         ` }
                 ],
-                "order": [[0, "desc"]]
+                "drawCallback": danhSoDongDataTable,
+                "order": []
             });
 
             // Table filter by Chi nhánh

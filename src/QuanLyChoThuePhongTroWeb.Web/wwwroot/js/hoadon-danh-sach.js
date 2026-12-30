@@ -101,6 +101,7 @@
                 },
                 "search": { "search": urlSearch },
                 "serverSide": true,
+                "orderMulti": false,
                 "processing": true,
                 "ajax": {
                     "url": "/HoaDon/GetList",
@@ -170,10 +171,10 @@
                             (canHienChiNhanh() ? `<div class="small text-secondary">${escapeHtml(row.tenChiNhanh)}</div>` : '')
                     },
                     { "data": "tenNguoiThue", "className": "align-middle", "render": (d) => escapeHtml(d) },
-                    { "data": null, "className": "align-middle text-secondary hd-num", "orderable": false, "render": (d) => `${d.thang}/${d.nam}` },
+                    { "data": "thang", "className": "align-middle text-secondary hd-num", "render": (d, type, row) => `${d}/${row.nam}` },
                     { "data": "tongTien", "className": "text-end align-middle hd-num", "render": (d) => formatVND(d) },
                     {
-                        "data": "trangThaiPhatHanhValue", "className": "align-middle", "orderable": false,
+                        "data": "trangThaiPhatHanhValue", "className": "align-middle",
                         "render": function(d, type, row) {
                             let html = renderPublishStage(d);
                             if (row.laHoaDonTuDong) {
@@ -183,7 +184,7 @@
                         }
                     },
                     {
-                        "data": "trangThaiHoaDonValue", "className": "align-middle", "orderable": false,
+                        "data": "trangThaiHoaDonValue", "className": "align-middle",
                         "render": function(d, type, row) {
                             if (row.trangThaiPhatHanhValue === 4) return '<span class="text-secondary">—</span>';
                             if (d === 1) return '<span class="status status-green"><span class="status-dot"></span>Đã thanh toán</span>';

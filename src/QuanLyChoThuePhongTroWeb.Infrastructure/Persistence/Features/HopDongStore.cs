@@ -96,27 +96,20 @@ namespace QuanLyChoThuePhongTroWeb.Infrastructure.Persistence.Features
 
             int filteredRecords = await query.CountAsync(cancellationToken);
 
-            if (!string.IsNullOrEmpty(request.SortColumnName))
+            var direction = request.SortDirection;
+            var ordered = request.SortColumnName switch
             {
-                var sortColumnData = request.SortColumnName;
-                bool isAscending = request.SortDirection?.ToLower() == "asc";
+                "maHopDong" => query.OrderByDirection(x => x.MaHopDong, direction),
+                "soPhong" => query.OrderByDirection(x => x.PhongTro.SoPhong, direction),
+                "tenNguoiThue" => query.OrderByDirection(x => x.NguoiThue.HoVaTen, direction),
+                "tienThuePhong" => query.OrderByDirection(x => x.TienThuePhong, direction),
+                "thoiDiemBatDau" => query.OrderByDirection(x => x.ThoiDiemBatDau, direction),
+                "thoiDiemKetThuc" => query.OrderByDirection(x => x.ThoiDiemKetThuc, direction),
+                "trangThaiHopDong" => query.OrderByDirection(x => x.TrangThaiHopDong, direction),
+                _ => query.OrderByDescending(x => x.NgayTao)
+            };
 
-                query = sortColumnData switch
-                {
-                    "maHopDong" => isAscending ? query.OrderBy(x => x.MaHopDong) : query.OrderByDescending(x => x.MaHopDong),
-                    "soPhong" => isAscending ? query.OrderBy(x => x.PhongTro.SoPhong) : query.OrderByDescending(x => x.PhongTro.SoPhong),
-                    "tienThuePhong" => isAscending ? query.OrderBy(x => x.TienThuePhong) : query.OrderByDescending(x => x.TienThuePhong),
-                    "thoiDiemBatDau" => isAscending ? query.OrderBy(x => x.ThoiDiemBatDau) : query.OrderByDescending(x => x.ThoiDiemBatDau),
-                    "thoiDiemKetThuc" => isAscending ? query.OrderBy(x => x.ThoiDiemKetThuc) : query.OrderByDescending(x => x.ThoiDiemKetThuc),
-                    _ => query.OrderByDescending(x => x.NgayTao)
-                };
-            }
-            else
-            {
-                query = query.OrderByDescending(x => x.NgayTao);
-            }
-
-            var data = await query
+            var data = await ordered.ThenByDescending(x => x.HopDongId)
                 .Select(x => new HopDongRes
                 {
                     HopDongId = x.HopDongId,

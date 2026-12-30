@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using QuanLyChoThuePhongTroWeb.Web.Helpers;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading;
@@ -95,13 +96,14 @@ namespace QuanLyChoThuePhongTroWeb.Controllers
 
         [HttpPost("DataTable")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DataTable([FromForm] DataTableRequest request, [FromForm] bool? chuaDoc, CancellationToken cancellationToken)
+        public async Task<IActionResult> DataTable([FromForm] bool? chuaDoc, CancellationToken cancellationToken)
         {
             try
             {
                 int nguoiDungId = GetNguoiDungId();
                 if (nguoiDungId == 0) return Unauthorized();
 
+                var request = DataTableForm.Read(Request.Form);
                 var response = await _thongBaoService.LayDanhSachPhanTrangAsync(request, nguoiDungId, chuaDoc, cancellationToken);
                 
                 // Format date for response

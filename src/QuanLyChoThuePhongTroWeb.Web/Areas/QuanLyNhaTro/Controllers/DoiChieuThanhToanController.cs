@@ -72,14 +72,7 @@ namespace QuanLyChoThuePhongTroWeb.Areas.QuanLyNhaTro.Controllers
             if (!TryGetActorId(out var actorId))
                 return Unauthorized(new { message = "Người dùng chưa đăng nhập hoặc phiên làm việc đã hết hạn." });
 
-            var form = Request.Form;
-            var request = new DataTableRequest
-            {
-                Draw = int.TryParse(form["draw"].FirstOrDefault(), out var d) ? d : 1,
-                Start = int.TryParse(form["start"].FirstOrDefault(), out var s) ? s : 0,
-                Length = int.TryParse(form["length"].FirstOrDefault(), out var l) ? l : 25,
-                SearchValue = form["search[value]"].FirstOrDefault()
-            };
+            var request = DataTableForm.Read(Request.Form, 25);
 
             var result = await _service.GetReviewQueueAsync(actorId,
                 new ReviewQueueFilter { ChiNhanhId = chiNhanhId, DaXuLy = daXuLy, ChiChoAdmin = chiChoAdmin }, request, ct);

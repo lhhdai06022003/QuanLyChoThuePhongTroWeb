@@ -10,14 +10,7 @@
     const roomSelect = document.getElementById('expenseRoom');
     $('#expenseBranch').select2({ width: '100%', minimumResultsForSearch: 6 });
     $('#expenseCategory').select2({ width: '100%', minimumResultsForSearch: 6 });
-    // Người dùng thấy dd/MM/yyyy HH:mm; ô gốc giữ dạng gửi lên server.
-    const datePicker = flatpickr('#expenseDate', {
-        enableTime: true, time_24hr: true, dateFormat: 'Y-m-d\\TH:i',
-        altInput: true, altFormat: 'd/m/Y H:i',
-        locale: flatpickr.l10ns.vn
-    });
-    // Nhãn trỏ tới ô người dùng thật sự thấy: trên điện thoại flatpickr dùng ô ngày giờ của máy.
-    (datePicker.mobileInput || datePicker.altInput).id = 'expenseDateText';
+    const datePicker = document.getElementById('expenseDate')._flatpickr;
     const allRooms = Array.from(roomSelect.options).slice(1).map(option => ({
         value: option.value, text: option.textContent, branch: option.dataset.branch
     }));
@@ -42,7 +35,7 @@
 
     function setExpenseDate(utc) {
         datePicker.set('maxDate', `${dateInput().slice(0, 10)}T23:59`);
-        datePicker.setDate(dateInput(utc), false, 'Y-m-d\\TH:i');
+        window.TroDatePicker.setValue(datePicker.input, dateInput(utc));
     }
 
     function filters() {
@@ -99,7 +92,7 @@
     }
 
     const table = $('#expenseTable').DataTable({
-        processing: true, serverSide: true, searching: false, ordering: false, pageLength: 10,
+        processing: true, serverSide: true, searching: false, orderMulti: false, order: [], pageLength: 10,
         autoWidth: false,
         language: { url: window.dataTablesViUrl, emptyTable: 'Không có phiếu chi nào khớp bộ lọc.', processing: 'Đang tải phiếu chi…' },
         ajax: {
@@ -110,13 +103,13 @@
         columns: [
             { data: 'maPhieu', render: value => `<strong>${safe(value)}</strong>` },
             { data: 'ngayChiUtc', render: value => safe(dateText(value)) },
-            { data: null, render: row => `${safe(row.tenChiNhanh)}${row.soPhong ? `<br><span class="text-secondary">Phòng ${safe(row.soPhong)}</span>` : ''}` },
+            { data: 'tenChiNhanh', render: (value, type, row) => `${safe(value)}${row.soPhong ? `<br><span class="text-secondary">Phòng ${safe(row.soPhong)}</span>` : ''}` },
             { data: 'danhMucText', render: value => `<span class="badge bg-azure-lt">${safe(value)}</span>` },
             { data: 'noiDung', render: (value, type, row) => `<span class="expense-content">${safe(value)}</span>${row.isDeleted ? `<br><small class="text-danger">Đã hủy: ${safe(row.lyDoHuy)}</small>` : ''}${row.anhChungTuUrl ? ` <a href="${safe(row.anhChungTuUrl)}" target="_blank" rel="noopener" aria-label="Xem ảnh chứng từ"><i class="ti ti-photo" aria-hidden="true"></i></a>` : ''}` },
             { data: 'soTien', className: 'text-end', render: value => `<span class="expense-money">${money(value)}</span>` },
             { data: 'hinhThucChiText', render: value => safe(value) },
             { data: 'nguoiTao', render: value => safe(value) },
-            { data: null, className: 'text-end expense-actions', render: row => row.coTheSua ?
+            { data: null, orderable: false, className: 'text-end expense-actions', render: row => row.coTheSua ?
                 `<button type="button" class="btn btn-sm btn-outline-primary" data-edit="${row.phieuChiId}">Sửa</button><button type="button" class="btn btn-sm btn-outline-danger" data-void="${row.phieuChiId}">Hủy</button>` : '—' }
         ]
     });

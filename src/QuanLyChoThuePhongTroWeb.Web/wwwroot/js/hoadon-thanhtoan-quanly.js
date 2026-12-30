@@ -46,7 +46,7 @@
             '    <div class="col-sm-6"><label class="form-label required">Phương thức</label>' +
             '     <select class="form-select" data-f="pt"><option value="0">Tiền mặt</option><option value="1">Chuyển khoản</option></select></div>' +
             '    <div class="col-sm-6"><label class="form-label required">Ngày thanh toán</label>' +
-            '     <input type="datetime-local" class="form-control" data-f="ngay"></div>' +
+            '     <input type="datetime-local" class="form-control" data-f="ngay" aria-label="Ngày thanh toán"></div>' +
             '    <div class="col-sm-6" data-f="ma-wrap"><label class="form-label">Mã giao dịch ngân hàng</label>' +
             '     <input type="text" class="form-control" data-f="magd" maxlength="100" placeholder="Mã trên sao kê"></div>' +
             '    <div class="col-12"><label class="form-label" data-f="ghichu-label">Ghi chú</label>' +
@@ -101,7 +101,7 @@
             field('conlai').text(vnd(s.conLai));
             field('sotien').val(s.conLai);
             field('pt').val('0');
-            field('ngay').val(nowForInput());
+            window.TroDatePicker.setValue(field('ngay')[0], nowForInput());
             field('magd').val('');
             field('ghichu').val('');
 
